@@ -218,13 +218,48 @@ export function healthOf(S, now, vitals) {
     .filter(m => fin(m.v.bpSys) > 0 && fin(m.v.bpDia) > 0)
     .sort((a, b) => (a.d < b.d ? -1 : 1)).pop();
   if (bp) out.bloodPressure = { d: bp.d, sys: Math.round(fin(bp.v.bpSys)), dia: Math.round(fin(bp.v.bpDia)), ...(fin(bp.v.pulse) > 0 ? { pulse: Math.round(fin(bp.v.pulse)) } : {}) };
+  const habits = Object.entries(isMap(S?.dayHabits) ? S.dayHabits : {})
+    .filter(([d, h]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= from && isMap(h))
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .slice(-7)
+    .map(([d, h]) => {
+      const o = { d };
+      for (const k of ['hydrationL', 'caffeineMg', 'alcoholDrinks', 'kcal', 'proteinG', 'mood', 'focus']) {
+        const n = fin(h[k]);
+        if (Number.isFinite(n) && n >= 0) o[k] = Math.round(n * 10) / 10;
+      }
+      for (const k of ['creatine', 'electrolytes', 'sauna', 'coldPlunge']) {
+        if (typeof h[k] === 'boolean') o[k] = h[k];
+      }
+      return o;
+    })
+    .filter(o => Object.keys(o).length > 1);
+  if (habits.length) out.habits = habits;
+  const pain = Object.entries(isMap(S?.painLog) ? S.painLog : {})
+    .filter(([d, p]) => /^\d{4}-\d{2}-\d{2}$/.test(d) && d >= from && isMap(p) && Array.isArray(p.items))
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .slice(-7)
+    .map(([d, p]) => ({
+      d,
+      items: p.items
+        .filter(it => isMap(it) && typeof it.area === 'string' && fin(it.severity) >= 1 && fin(it.severity) <= 10)
+        .slice(0, 6)
+        .map(it => ({
+          area: it.area.slice(0, 40),
+          severity: Math.round(fin(it.severity)),
+          ...(typeof it.kind === 'string' ? { kind: it.kind.slice(0, 12) } : {}),
+          ...(typeof it.triggerExId === 'string' && it.triggerExId ? { triggerExId: it.triggerExId.slice(0, 64) } : {}),
+        }))
+    }))
+    .filter(o => o.items.length > 0);
+  if (pain.length) out.pain = pain;
   return Object.keys(out).length ? out : null;
 }
 
 /** The phone's vitals summary (frontend lib/vitals.js vitalsSummary), bounded field by field. */
 export function cleanVitals(v) {
   if (!isMap(v)) return null;
-  const LIM = { sleep: 24 * 60, rhr: 250, hrv: 400, steps: 200000 };
+  const LIM = { sleep: 24 * 60, rhr: 250, hrv: 400, steps: 200000, vo2max: 95, respRate: 40, spo2: 100 };
   const out = {};
   for (const [k, max] of Object.entries(LIM)) {
     const e = v[k];
@@ -245,4 +280,83 @@ export function rotationOf(S) {
   const seq = r.sequence.filter(x => typeof x === 'string' || x === null).slice(0, 14).map(x => (x === null ? 'rest' : x.slice(0, 64)));
   const at = Number.isInteger(r.at) && r.at >= 0 ? r.at % seq.length : 0;
   return { sequence: seq, next: seq[at] };
+}
+
+/**
+ * Compact, bounded "Lifter Profile & Habit Summary" derived from workout timestamps,
+ * skipped exercises, and RIR drop-off patterns. Zero personal text leaves.
+ */
+export function habitsOf(S, now) {
+  const t = Number.isFinite(now) ? now : Date.now();
+  const ws = list(S?.workouts).filter(w => isMap(w) && typeof w.d === 'string');
+  if (ws.length < 3) return null;
+
+  const buckets = { morning: 0, afternoon: 0, evening: 0, night: 0 };
+  const seen = new Map();
+  const skipped = new Map();
+  let rirPairs = 0, rirOvershoots = 0;
+
+  for (const w of ws) {
+    const start = fin(w.start);
+    if (start > 0) {
+      const h = new Date(start).getHours();
+      const b = h >= 5 && h < 11 ? 'morning' : h >= 11 && h < 17 ? 'afternoon' : h >= 17 && h < 22 ? 'evening' : 'night';
+      buckets[b]++;
+    }
+    for (const en of list(w.entries)) {
+      if (!en || typeof en.id !== 'string') continue;
+      seen.set(en.id, (seen.get(en.id) || 0) + 1);
+      const work = list(en.sets).filter(s => s && !isWarm(s));
+      const done = work.filter(doneWork);
+      if (work.length > 0 && done.length === 0) skipped.set(en.id, (skipped.get(en.id) || 0) + 1);
+      for (let i = 0; i + 1 < done.length; i++) {
+        const a = done[i], b = done[i + 1];
+        const rir = fin(a.rir);
+        const wa = fin(a.w), wb = fin(b.w);
+        const ra = fin(a.r ?? a.reps), rb = fin(b.r ?? b.reps);
+        if (Number.isFinite(rir) && wa > 0 && wa === wb && ra >= 4 && rb >= 1) {
+          rirPairs++;
+          if (rir >= 2 && rb <= ra * 0.75) rirOvershoots++;
+        }
+      }
+    }
+  }
+
+  const topBucket = Object.entries(buckets).sort((a, b) => b[1] - a[1])[0];
+  const peakWindow = topBucket && topBucket[1] >= 3 ? topBucket[0] : null;
+  const oftenSkipped = [...seen.entries()]
+    .filter(([id, n]) => n >= 3 && (skipped.get(id) || 0) / n >= 0.4)
+    .map(([id]) => id.slice(0, 64))
+    .slice(0, 5);
+
+  const days = [...new Set(ws.map(w => w.d.slice(0, 10)).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)))].sort();
+  let usualGapDays = null, currentGapDays = null;
+  if (days.length >= 4) {
+    const gaps = [];
+    for (let i = 1; i < days.length; i++) {
+      const g = Math.round((Date.parse(days[i] + 'T12:00:00Z') - Date.parse(days[i - 1] + 'T12:00:00Z')) / DAY);
+      if (g >= 1 && g <= 21) gaps.push(g);
+    }
+    if (gaps.length) {
+      gaps.sort((a, b) => a - b);
+      usualGapDays = gaps[gaps.length >> 1];
+      const today = iso(t);
+      currentGapDays = Math.max(0, Math.round((Date.parse(today + 'T12:00:00Z') - Date.parse(days.at(-1) + 'T12:00:00Z')) / DAY));
+    }
+  }
+
+  const out = {};
+  if (peakWindow) out.peakWindow = peakWindow;
+  if (oftenSkipped.length) out.oftenSkipped = oftenSkipped;
+  if (rirPairs >= 5) out.rpeBias = rirOvershoots / rirPairs >= 0.35 ? 'tends_to_overestimate_rir' : 'calibrated';
+  if (usualGapDays != null) out.cadence = { usualGapDays, currentGapDays, drifting: currentGapDays > Math.max(2, usualGapDays * 1.6) };
+  if (isMap(S?.mlModel) && S.mlModel.n >= 3 && isMap(S.mlModel.weights)) {
+    const topDrivers = Object.entries(S.mlModel.weights)
+      .map(([k, v]) => ({ k, w: Math.round(fin(v) * 1000) / 1000 }))
+      .filter(d => Number.isFinite(d.w) && Math.abs(d.w) >= 0.008)
+      .sort((a, b) => Math.abs(b.w) - Math.abs(a.w))
+      .slice(0, 4);
+    if (topDrivers.length) out.mlBodyModel = { samples: Math.round(fin(S.mlModel.n)), topDrivers };
+  }
+  return Object.keys(out).length ? out : null;
 }

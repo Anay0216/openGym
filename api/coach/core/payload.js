@@ -12,7 +12,7 @@
  */
 import { glyphStr } from './glyphs.js';
 import { LIBRARY, LIB_BY_ID, libraryHas, libraryName, librarySlice, swapSlice, isStretch, MAX_LIBRARY, ownsNoDumbbells, gymMachines } from './library.js';
-import { muscleLoad, gymOf, challengesOf, recordsOf, measurementsOf, healthOf, rotationOf } from './context.js';
+import { muscleLoad, gymOf, challengesOf, recordsOf, measurementsOf, healthOf, rotationOf, habitsOf } from './context.js';
 import { shareOf } from './categories.js';
 import { asksForBodyweight, cleanHits } from './routine-library.js';
 
@@ -656,7 +656,16 @@ export function build(S, opts = {}) {
     const share = shareOf(S);
     if (share.records) { const r = recordsOf(S, now); if (r.length) p.records = r; }
     if (share.measurements) { const m = measurementsOf(S, now); if (m.length) p.measurements = m; }
-    if (share.health) { const h = healthOf(S, now, opts.vitals); if (h) p.health = h; }
+    if (share.health) {
+      const h = healthOf(S, now, opts.vitals);
+      if (h) p.health = h;
+      if (opts.nutrition && typeof opts.nutrition === 'object') {
+        p.health = p.health || {};
+        p.health.nutrition = opts.nutrition;
+      }
+    }
+    const habits = habitsOf(S, now);
+    if (habits) p.habits = habits;
     const rot = rotationOf(S);
     if (rot) p.rotation = rot;
   }

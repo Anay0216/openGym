@@ -61,9 +61,73 @@ const FATIGUE_HL_BY_MUSCLE = {
   calves: FATIGUE_HL_48H, tibialis: FATIGUE_HL_24H,
 }
 
-/** Exponential half-life for fatigue stimulus of one muscle. */
-export function fatigueHalfLifeOf(slug) {
-  return FATIGUE_HL_BY_MUSCLE[slug] || FATIGUE_HL_30H
+/** Exponential half-life for fatigue stimulus of one muscle, with optional per-user overrides. */
+export function fatigueHalfLifeOf(slug, overrides = null) {
+  const custom = overrides && Number.isFinite(overrides[slug]) && overrides[slug] > 0 ? overrides[slug] : null
+  return custom || FATIGUE_HL_BY_MUSCLE[slug] || FATIGUE_HL_30H
+}
+
+const HL_MIN_MS = 16 * 3600000
+const HL_MAX_MS = 72 * 3600000
+
+/**
+ * Calibrate per-muscle recovery half-lives from historical e1RM performance at different
+ * inter-session intervals. Returns `{ [slug]: halfLifeMs }` for muscles with >= 3 observations.
+ */
+export function calibrateMuscleHalfLives(workouts, { minObservations = 3 } = {}) {
+  const sorted = (workouts || [])
+    .map(w => ({ w, ts: workoutAt(w) }))
+    .filter(x => Number.isFinite(x.ts))
+    .sort((a, b) => a.ts - b.ts)
+
+  const exAnchor = new Map()
+  const muscleLast = new Map()
+  const muscleObs = new Map()
+
+  for (const { w, ts } of sorted) {
+    const touched = new Map()
+    for (const en of w.entries || []) {
+      if (!en?.id) continue
+      let best = 0
+      for (const s of en.sets || []) {
+        if (!s || isWarmupRow(s) || s.done !== true) continue
+        const est = estimate1RM(Number(s.w), Number(s.r ?? s.reps))
+        if (est > best) best = est
+      }
+      if (!(best > 0)) continue
+      const prevBest = exAnchor.get(en.id)
+      const ratio = prevBest > 0 ? best / prevBest : null
+      for (const [slug, weight] of Object.entries(musclesOf(exerciseFor(en)) || {})) {
+        if (weight < 0.5 || !Object.prototype.hasOwnProperty.call(MUSCLES_BY_SLUG, slug)) continue
+        const cur = touched.get(slug) || []
+        if (ratio != null) cur.push(ratio)
+        touched.set(slug, cur)
+      }
+      exAnchor.set(en.id, prevBest ? Math.max(prevBest * 0.98, best) : best)
+    }
+
+    for (const [slug, ratios] of touched) {
+      const last = muscleLast.get(slug)
+      if (last != null && ratios.length) {
+        const gapH = (ts - last) / 3600000
+        if (gapH >= 18 && gapH <= 96) {
+          const avgRatio = ratios.reduce((a, b) => a + b, 0) / ratios.length
+          const rec = muscleObs.get(slug) || { n: 0, hl: fatigueHalfLifeOf(slug) }
+          rec.n++
+          if (avgRatio < 0.96 && gapH <= 54) rec.hl = Math.min(HL_MAX_MS, rec.hl * 1.12)
+          else if (avgRatio >= 1.0 && gapH <= 38) rec.hl = Math.max(HL_MIN_MS, rec.hl * 0.9)
+          muscleObs.set(slug, rec)
+        }
+      }
+      muscleLast.set(slug, ts)
+    }
+  }
+
+  const out = {}
+  for (const [slug, rec] of muscleObs) {
+    if (rec.n >= minObservations) out[slug] = Math.round(rec.hl)
+  }
+  return out
 }
 
 /** Period after training during which retained strength remains at full value. */
@@ -451,9 +515,9 @@ function fatigueStimuli(workouts, current, opts = {}) {
 
 const MUSCLES_BY_SLUG = Object.fromEntries(MUSCLES.map(slug => [slug, true]))
 
-function fatigueValue(events, now, slug) {
+function fatigueValue(events, now, slug, halfLives = null) {
   if (!events.length) return 0
-  const halfLife = fatigueHalfLifeOf(slug)
+  const halfLife = fatigueHalfLifeOf(slug, halfLives)
   events.sort((a, b) => a.timestamp - b.timestamp)
 
   let value = 0
@@ -497,8 +561,9 @@ export function fatigueOf(workouts, now, opts = {}) {
   const current = Number(now)
   const result = emptyMuscleMap(0)
   if (!Number.isFinite(current)) return result
+  const halfLives = opts.halfLives || (opts.autoCalibrate ? calibrateMuscleHalfLives(workouts) : null)
   const byMuscle = fatigueStimuli(workouts, current, opts)
-  for (const slug of MUSCLES) result[slug] = fatigueValue(byMuscle[slug], current, slug)
+  for (const slug of MUSCLES) result[slug] = fatigueValue(byMuscle[slug], current, slug, halfLives)
   return result
 }
 

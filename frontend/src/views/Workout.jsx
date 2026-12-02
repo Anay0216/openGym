@@ -43,6 +43,8 @@ import { REST_MAX, fmtRest, restWheelValue } from '../lib/duration.js'
 import { youtubeSearchUrl } from '../lib/youtube.js'
 import { openExternal } from '../components/CustomMedia.jsx'
 import { startFlow, exercisePicker, exConfigSheet, exerciseDetailSheet, finishWorkout, exitWorkoutEdit, workoutCompleteSheet, confirmSheet, exerciseNoteSheet, sessionNoteSheet, renameWorkoutSheet, swapActiveWorkoutExercise, barWeightSheet, menuSheet, effortPickerSheet, exerciseHistorySheet, addRoutineToSessionSheet, finishWorkoutSheet, finishWorkoutNow, swapActiveWorkoutToBackup, setNoteSheet } from '../sheets.jsx'
+import { detectIntraSessionFatigue } from '../lib/intra-session.js'
+import { applyAdapt } from '../lib/coach-adapt.js'
 import { afterScrollRestore, scrollRestorePending } from '../components/Modals.jsx'
 import { effortColor } from '../lib/effort.js'
 import Elapsed from '../components/Elapsed.jsx'
@@ -2352,6 +2354,17 @@ function ActiveWorkout() {
       // navigation.
       // stopRest() first so a rest that belongs after this set replaces the one that was running.
       if (freshUnitDone) stopRest()
+      if (!freshUnitDone) {
+        const fat = detectIntraSessionFatigue(fresh.entries[idx], useStore.getState().S.workouts, { entryIndex: idx })
+        if (fat?.fatigued) {
+          useUI.getState().toast(t('High fatigue detected (-{0}% reps). Back off remaining sets?', fmtNum(fat.dropPct)), {
+            action: t('Back off -10%'),
+            onAction: () => update(s => {
+              applyAdapt(s, { kind: 'adapt', changes: fat.suggestedChanges }, fat.suggestedChanges.map(c => c.id))
+            }),
+          })
+        }
+      }
       if (!freshUnit || freshUnit.length <= 1) {
         if (restAfterSet({ unitDone: freshUnitDone, lastUnit: freshWorkoutDone })) startRest(restAfter, idx, { forSet: i, rest: restKindAfter({ row: fresh.entries[idx].sets[i], unitDone: freshUnitDone }) })
         onFocusProgress?.({ unitDone: freshUnitDone })

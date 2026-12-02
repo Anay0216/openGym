@@ -27,6 +27,10 @@ const RHR_RANGE = [25, 140]
 const HRV_RANGE = [3, 300]
 const STEPS_MAX = 150000
 const SLEEP_MAX_MIN = 16 * 60
+const VO2_RANGE = [10, 95]
+const RESP_RANGE = [6, 40]
+const SPO2_RANGE = [70, 100]
+const TEMP_DELTA_RANGE = [-5, 5]
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const ISO = /^\d{4}-\d{2}-\d{2}$/
@@ -118,6 +122,21 @@ export function mergeVitals(store, raw, { from, today = isoOf(new Date()) } = {}
   put('sleepMin', sleepByDay(raw?.sleep))
   put('rhr', perDay(raw?.rhr, RHR_RANGE, 'last'))
   put('hrv', perDay(raw?.hrv, HRV_RANGE, 'mean'))
+  put('vo2max', perDay(raw?.vo2max, VO2_RANGE, 'last'))
+  put('respRate', perDay(raw?.respRate, RESP_RANGE, 'mean'))
+  put('spo2', perDay(raw?.spo2, SPO2_RANGE, 'mean'))
+  put('skinTempDelta', perDay(raw?.skinTempDelta, TEMP_DELTA_RANGE, 'mean'))
+  if (Array.isArray(raw?.sleepStages)) {
+    const stages = {}
+    for (const r of raw.sleepStages) {
+      if (!r || typeof r.d !== 'string' || !ISO.test(r.d)) continue
+      const deep = Math.max(0, Math.min(SLEEP_MAX_MIN, Math.round(Number(r.deep) || 0)))
+      const rem = Math.max(0, Math.min(SLEEP_MAX_MIN, Math.round(Number(r.rem) || 0)))
+      const light = Math.max(0, Math.min(SLEEP_MAX_MIN, Math.round(Number(r.light) || 0)))
+      if (deep + rem + light > 0) stages[r.d] = { deep, rem, light }
+    }
+    put('sleepStages', stages)
+  }
   const steps = {}
   for (const r of Array.isArray(raw?.steps) ? raw.steps : []) {
     const n = Math.round(Number(r?.n))
@@ -160,4 +179,38 @@ export function vitalsSummary(store, today = isoOf(new Date())) {
 export const sleepHoursOn = (store, iso) => {
   const m = Number(store?.days?.[iso]?.sleepMin)
   return m > 0 ? Math.round((m / 60) * 10) / 10 : null
+}
+
+/**
+ * 28-day rolling baseline (mean, stdDev, latest, zScore) for `hrv`, `rhr`, `sleepMin`,
+ * plus expanded recovery signals (`vo2max`, `respRate`, `spo2`, `skinTempDelta`).
+ */
+export function vitalsBaseline(store, today = isoOf(new Date())) {
+  const days = isMap(store?.days) ? store.days : {}
+  const from = back(today, 28)
+  const keys = Object.keys(days).filter(d => d >= from && d <= today).sort()
+  const out = {}
+  for (const k of ['hrv', 'rhr', 'sleepMin']) {
+    const pts = keys.filter(d => Number(days[d]?.[k]) > 0).map(d => ({ d, v: Number(days[d][k]) }))
+    if (!pts.length) { out[k] = null; continue }
+    const latest = pts.at(-1)
+    const base = pts.slice(0, -1).map(p => p.v)
+    if (base.length < 4) {
+      out[k] = { latest: latest.v, d: latest.d, mean: null, std: null, z: null, pctDelta: null }
+      continue
+    }
+    const m = mean(base)
+    const variance = base.reduce((s, x) => s + (x - m) ** 2, 0) / base.length
+    const std = Math.sqrt(variance)
+    const z = std > 0.5 ? Math.round(((latest.v - m) / std) * 100) / 100 : 0
+    const pctDelta = m > 0 ? Math.round(((latest.v - m) / m) * 1000) / 10 : 0
+    out[k] = { latest: latest.v, d: latest.d, mean: Math.round(m * 10) / 10, std: Math.round(std * 10) / 10, z, pctDelta }
+  }
+  const latestDay = keys.at(-1) ? days[keys.at(-1)] : null
+  for (const k of ['vo2max', 'respRate', 'spo2', 'skinTempDelta']) {
+    const d = keys.filter(x => days[x]?.[k] != null).at(-1)
+    out[k] = d ? { v: days[d][k], d } : null
+  }
+  if (latestDay?.sleepStages) out.sleepStages = latestDay.sleepStages
+  return out
 }

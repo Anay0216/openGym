@@ -36,7 +36,10 @@ import { DeloadCard } from '../components/DeloadCard.jsx'
 import RecoveryHint from '../components/RecoveryHint.jsx'
 import { FastingLine } from '../components/SisterApps.jsx'
 import { ChallengesCard } from '../components/Challenges.jsx'
+import { IslandHomeCard } from '../components/IslandCard.jsx'
 import { isOn } from '../lib/modules.js'
+import { computeReadiness } from '../lib/readiness.js'
+import { evaluateMesocycleAutopilot } from '../lib/mesocycle.js'
 
 // Home = what to do now + a quick glance. Deep charts & history live in Stats.
 export default function Home() {
@@ -231,12 +234,31 @@ export default function Home() {
 
     {/* What has rested and what is still recovering, kindly (lib/recovery-hint.js). */}
     {on('health') && <RecoveryHint S={S} />}
+    {on('health') && (S.workouts?.length > 0 || Object.keys(S.dayForm || {}).length > 0) && (() => {
+      const r = computeReadiness(S)
+      const meso = evaluateMesocycleAutopilot(S)
+      const recLabel = r.recommendation === 'push' ? t('Push top sets (+1 rep)')
+        : r.recommendation === 'cap_rir' ? t('Cap effort at RIR 2')
+        : r.recommendation === 'deload_session' ? t('Go lighter (-10% / -1 set)')
+        : t('Train as planned')
+      return <div className="card" style={{ padding: '12px 14px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+        <div>
+          <div className="small muted">{t('Readiness & autopilot')}</div>
+          <div style={{ fontWeight: 600 }}>{recLabel}</div>
+          {meso.action !== 'continue' && <div className="small muted">{meso.action === 'deload' ? t('Autopilot: deload suggested') : t('Autopilot: switch to double progression')}</div>}
+        </div>
+        <span className="pill">{fmtNum(r.score)}/100</span>
+      </div>
+    })()}
 
     {/* A deload week now or next, or a lighter week suggested (lib/deload-cycle.js). */}
     <DeloadCard S={S} />
 
     {/* This month's three challenges and how far you are (lib/challenges.js). */}
     <ChallengesCard S={S} />
+
+    {/* Mykonos Sanctuary: gamified isometric voxel island powered by workouts & streaks. */}
+    {on('motivation') && <IslandHomeCard S={S} />}
 
     {/* Jump to the gym check-in cards (QR membership codes). Shown here as a quick tap on
         arrival at the gym; folds away per user via the "Gym check-in" switch in Settings. */}

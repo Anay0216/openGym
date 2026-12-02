@@ -94,6 +94,7 @@ import { clampIncline, inclineFits, INCLINE_MAX, INCLINE_STEP, clampLevel, level
 import { savedEntryRecords, repRecordTable, liveRecordsOn } from './lib/set-records.js'
 import { RecordBadge } from './components/SetRecord.jsx'
 import { sessionPrs, buildCompletedWorkout, sessionEnd } from './lib/finish-workout.js'
+import { fitBodyModelFromHistory } from './lib/ml-body-model.js'
 import { reopenRecord, saveReopen, readReopen, canReopen, applyReopen } from './lib/forgotten-workout.js'
 import { refillAfter } from './lib/rotation.js'
 import { isWarmupRow, hasCompletedWork, isSideSet } from './lib/workout-model.js'
@@ -4809,6 +4810,7 @@ function doFinishWorkout({ end: endAt, auto } = {}) {
       })
       s.workouts.push(w)
     }
+    try { s.mlModel = fitBodyModelFromHistory(s) } catch {}
     // The run/walk ladder moves up now that the session is saved (lib/circuit.js).
     applyProgramAdvances(s.routines, A.circuits)
     // A session target (#972) is for one workout: this one, now saved, has used it.

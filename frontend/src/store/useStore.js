@@ -106,6 +106,12 @@ export const DEF = {
   // (lib/daily-form.js), merged per day like dayNotes. `dailyForm` is its switch: undefined until
   // asked once, then true or false.
   dayForm: {},
+  // Daily habit & lifestyle chips (lib/day-habits.js) and structured joint/muscle pain log (lib/pain-log.js),
+  // both merged per day by `_ts` via sync-merge.js STAMPED_MAPS.
+  dayHabits: {},
+  painLog: {},
+  // On-device self-training ML Body Twin weights (lib/ml-body-model.js), auto-updated on workout finish.
+  mlModel: null,
   // Body measurements (#82, #699): one check-in per day; canonical cm, kg or % according to
   // the field's unit (lib/measurements.js); merged like weigh-ins (lib/sync-merge.js).
   measurements: [], measurementEnabled: null, customMeasurements: [],

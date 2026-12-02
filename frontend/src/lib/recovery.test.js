@@ -15,6 +15,7 @@ import {
   STRENGTH_FULL_MS,
   STRENGTH_HALF_LIFE_MS,
   detrainedMuscles,
+  calibrateMuscleHalfLives,
   anchorsByWorkout,
   estimateSetRir,
   fatiguedMuscles,
@@ -838,5 +839,27 @@ describe('anchorsByWorkout and resolveSetRir', () => {
     expect(resolveSetRir({ done: true, w: 80, r: 8 }, null, entry, workout, anchors, {}).source).toBe('estimated')
     expect(resolveSetRir({ done: true, w: 80, r: 8 }, null, { id: 'unknown' }, workout, anchors, {}))
       .toBeNull()
+  })
+})
+
+describe('personalized muscle half-life calibration', () => {
+  it('lengthens half-life when e1RM is depressed at short intervals and shortens when fully recovered', () => {
+    const slow = [
+      workoutAt(SINGLE.id, NOW - 10 * DAY, [{ done: true, w: 100, r: 8 }]),
+      workoutAt(SINGLE.id, NOW - 8 * DAY - 12 * 3600000, [{ done: true, w: 90, r: 8 }]),
+      workoutAt(SINGLE.id, NOW - 6 * DAY - 24 * 3600000, [{ done: true, w: 90, r: 8 }]),
+      workoutAt(SINGLE.id, NOW - 5 * DAY, [{ done: true, w: 90, r: 8 }]),
+    ]
+    const calSlow = calibrateMuscleHalfLives(slow)
+    expect(calSlow[SINGLE_SLUG]).toBeGreaterThan(fatigueHalfLifeOf(SINGLE_SLUG))
+
+    const fast = [
+      workoutAt(SINGLE.id, NOW - 10 * DAY, [{ done: true, w: 100, r: 8 }]),
+      workoutAt(SINGLE.id, NOW - 9 * DAY, [{ done: true, w: 102, r: 8 }]),
+      workoutAt(SINGLE.id, NOW - 8 * DAY, [{ done: true, w: 104, r: 8 }]),
+      workoutAt(SINGLE.id, NOW - 7 * DAY, [{ done: true, w: 106, r: 8 }]),
+    ]
+    const calFast = calibrateMuscleHalfLives(fast)
+    expect(calFast[SINGLE_SLUG]).toBeLessThan(fatigueHalfLifeOf(SINGLE_SLUG))
   })
 })

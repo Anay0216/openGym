@@ -1,7 +1,7 @@
 // Vitals from the phone's health store (lib/vitals.js): sleep merged as time, never summed; a day
 // a read covered is rewritten, older ones kept; the card's summary against your own usual.
 import { describe, it, expect } from 'vitest'
-import { unionOf, minus, sleepByDay, mergeVitals, vitalsSummary, sleepHoursOn, VITALS_KEEP_DAYS } from './vitals.js'
+import { unionOf, minus, sleepByDay, mergeVitals, vitalsSummary, sleepHoursOn, vitalsBaseline, VITALS_KEEP_DAYS } from './vitals.js'
 
 const at = (iso, h, m = 0) => new Date(`${iso}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`).getTime()
 
@@ -67,5 +67,30 @@ describe('the card’s summary', () => {
   })
   it('says nothing about a reading more than a week old', () => {
     expect(vitalsSummary({ days: { '2026-10-01': { steps: 9000 } } }, '2026-11-06').steps).toBeNull()
+  })
+})
+
+describe('expanded vitals and 28-day baseline', () => {
+  it('merges sleepStages, vo2max, respRate, spo2 and computes baseline z-scores', () => {
+    const days = {}
+    for (let i = 1; i <= 10; i++) {
+      const d = `2026-10-${String(20 + i).padStart(2, '0')}`
+      days[d] = { hrv: 60 + (i % 2 === 0 ? 4 : -4), rhr: 55, sleepMin: 450 }
+    }
+    const merged = mergeVitals({ days }, {
+      hrv: [{ t: at('2026-11-01', 7), v: 44 }],
+      vo2max: [{ t: at('2026-11-01', 7), v: 48 }],
+      respRate: [{ t: at('2026-11-01', 7), v: 15 }],
+      spo2: [{ t: at('2026-11-01', 7), v: 98 }],
+      sleepStages: [{ d: '2026-11-01', deep: 90, rem: 110, light: 240 }],
+    }, { from: '2026-11-01', today: '2026-11-01' })
+
+    const base = vitalsBaseline(merged, '2026-11-01')
+    expect(base.hrv.latest).toBe(44)
+    expect(base.hrv.mean).toBe(60)
+    expect(base.hrv.z).toBeLessThan(-2)
+    expect(base.vo2max).toEqual({ v: 48, d: '2026-11-01' })
+    expect(base.spo2).toEqual({ v: 98, d: '2026-11-01' })
+    expect(base.sleepStages).toEqual({ deep: 90, rem: 110, light: 240 })
   })
 })
