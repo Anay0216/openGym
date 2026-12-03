@@ -14,7 +14,19 @@ import { formInsights, workoutPerformance } from '../lib/form-insights.js'
 import { displayScale } from '../lib/effort.js'
 import { computeReadiness } from '../lib/readiness.js'
 import { habitsOf, withHabits } from '../lib/day-habits.js'
-import { MEAL_TYPES, lookupFoodByBarcode, searchFoodOnline, mealsOf, withMealItem, removeMealItem, dailyMacroTotals } from '../lib/meal-log.js'
+import {
+  MEAL_TYPES,
+  INDIAN_COMBOS,
+  computeNutritionCoach,
+  lookupFoodByBarcode,
+  parseNutritionLabel,
+  searchFoodOnline,
+  mealsOf,
+  withMealItem,
+  removeMealItem,
+  dailyMacroTotals,
+} from '../lib/meal-log.js'
+import { stepsForDay, stepCaloriesBurned, workoutCaloriesBurned, weightKgOf } from '../lib/steps.js'
 import CardHead from './CardHead.jsx'
 
 const FACTOR_LABEL = {
@@ -63,6 +75,8 @@ export default function DailyFormCard({ S }) {
   const [foodQuery, setFoodQuery] = useState('')
   const [foodResults, setFoodResults] = useState([])
   const [searchingFood, setSearchingFood] = useState(false)
+  const [pendingBarcode, setPendingBarcode] = useState(null) // { code, name, grams, kcal, proteinG, carbsG, fatG, labelText }
+  const [showCombos, setShowCombos] = useState(false)
 
   useEffect(() => {
     if (!MOBILE) return
@@ -110,9 +124,12 @@ export default function DailyFormCard({ S }) {
     e?.preventDefault?.()
     if (!foodQuery.trim()) return
     setSearchingFood(true)
-    const res = await searchFoodOnline(foodQuery.trim())
+    const res = await searchFoodOnline(foodQuery.trim(), { customBarcodes: S.customBarcodes })
     setFoodResults(res)
     setSearchingFood(false)
+    if (!res.length && /^\d{8,14}$/.test(foodQuery.trim())) {
+      setPendingBarcode({ code: foodQuery.trim(), name: '', grams: 100, kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, labelText: '' })
+    }
   }
 
   const scanFoodBarcode = async () => {
@@ -121,13 +138,15 @@ export default function DailyFormCard({ S }) {
       const code = await scanCode()
       if (!code?.value) return
       setSearchingFood(true)
-      const res = await lookupFoodByBarcode(code.value)
+      const res = await lookupFoodByBarcode(code.value, { customBarcodes: S.customBarcodes })
       setSearchingFood(false)
       if (res.length) {
         setFoodResults(res)
         setFoodQuery(code.value)
+        setPendingBarcode(null)
       } else {
-        useUI.getState().toast(t('No nutrition found for barcode {0}', code.value))
+        setPendingBarcode({ code: code.value, name: '', grams: 100, kcal: 0, proteinG: 0, carbsG: 0, fatG: 0, labelText: '' })
+        useUI.getState().toast(t('Barcode {0} not found — save it once to remember offline', code.value))
       }
     } catch (err) {
       setSearchingFood(false)
@@ -135,6 +154,51 @@ export default function DailyFormCard({ S }) {
         ? t('Barcode camera scan works in the Android/iOS app (or type the barcode)')
         : t('Barcode scan cancelled'))
     }
+  }
+
+  const saveCustomBarcode = e => {
+    e?.preventDefault?.()
+    if (!pendingBarcode?.code || !pendingBarcode.name.trim()) return
+    const g = Math.max(1, Number(pendingBarcode.grams) || 100)
+    const factor = 100 / g
+    const per100 = {
+      name: pendingBarcode.name.trim().slice(0, 80),
+      kcal: Math.round((Number(pendingBarcode.kcal) || 0) * factor),
+      proteinG: Math.round((Number(pendingBarcode.proteinG) || 0) * factor * 10) / 10,
+      carbsG: Math.round((Number(pendingBarcode.carbsG) || 0) * factor * 10) / 10,
+      fatG: Math.round((Number(pendingBarcode.fatG) || 0) * factor * 10) / 10,
+      fibreG: 0,
+      defaultG: g,
+    }
+    useStore.getState().update(s => {
+      s.customBarcodes = { ...(s.customBarcodes || {}), [pendingBarcode.code]: per100 }
+    })
+    addMeal({
+      name: per100.name,
+      grams: g,
+      kcal: Math.round(Number(pendingBarcode.kcal) || 0),
+      proteinG: Number(pendingBarcode.proteinG) || 0,
+      carbsG: Number(pendingBarcode.carbsG) || 0,
+      fatG: Number(pendingBarcode.fatG) || 0,
+      fibreG: 0,
+      source: 'custom-barcode',
+    })
+    setPendingBarcode(null)
+    useUI.getState().toast(t('Saved {0} to offline barcode memory', per100.name))
+  }
+
+  const saveTodaysCombo = () => {
+    const curItems = todayMeals.filter(m => m.mealType === mealType)
+    const src = curItems.length ? curItems : todayMeals
+    if (!src.length) return
+    const tot = dailyMacroTotals(src)
+    const grams = src.reduce((s, m) => s + (Number(m.grams) || 100), 0)
+    const name = src.map(m => m.name).slice(0, 2).join(' + ').slice(0, 50)
+    const combo = { id: `c_${Date.now()}`, name, mealType, grams, ...tot }
+    useStore.getState().update(s => {
+      s.mealCombos = [combo, ...(Array.isArray(s.mealCombos) ? s.mealCombos : [])].slice(0, 12)
+    })
+    useUI.getState().toast(t('Saved combo: {0}', name))
   }
 
   const addMeal = food => {
@@ -164,6 +228,11 @@ export default function DailyFormCard({ S }) {
     : t('Daily check-in & meals')
   const sub = recent.length ? tn('{0} check-in in 14d', '{0} check-ins in 14d', recent.length) : null
   const totals = dailyMacroTotals(todayMeals)
+  const bwKg = weightKgOf(S)
+  const todaySteps = stepsForDay(S, vitals, today)
+  const burnKcal = stepCaloriesBurned(todaySteps, bwKg) + workoutCaloriesBurned(S, today, bwKg)
+  const coach = computeNutritionCoach(S, totals, burnKcal)
+  const allCombos = [...(Array.isArray(S.mealCombos) ? S.mealCombos : []), ...INDIAN_COMBOS]
   const shown = insights.filter(x => !x.flat).slice(0, 2)
 
   return <div className="card dform-card" data-daily-form>
@@ -209,20 +278,95 @@ export default function DailyFormCard({ S }) {
               {t(mt.charAt(0).toUpperCase() + mt.slice(1))}
             </Button>
           ))}
+          <Button size="sm" variant={showCombos ? 'tinted' : 'ghost'} onClick={() => setShowCombos(v => !v)}>
+            {t('Combos')}
+          </Button>
         </div>
+
+        {/* Protein Target Coach & Calorie Balance */}
+        <div className="dfc-coach" style={{ marginTop: 6, marginBottom: 8, padding: '8px 10px', borderRadius: 10, background: 'var(--surface-2)', border: '1px solid var(--sep)' }}>
+          <div className="row between small">
+            <span><strong>{t('Protein')}:</strong> {fmtNum(totals.proteinG)}g / {fmtNum(coach.proteinTarget)}g</span>
+            <span className="muted">{t('Net')}: {coach.netKcal >= 0 ? `+${fmtNum(coach.netKcal)}` : fmtNum(coach.netKcal)} kcal</span>
+          </div>
+          <div className="pbar step-pbar" style={{ marginTop: 5, marginBottom: coach.suggestions.length ? 6 : 0 }}>
+            <i style={{ '--p': coach.proteinPct }} />
+          </div>
+          {coach.suggestions.length > 0 && (
+            <div className="row" style={{ gap: 6, flexWrap: 'wrap' }}>
+              <span className="small muted">{t('Boost protein:')}</span>
+              {coach.suggestions.map(sw => (
+                <button key={sw.name} type="button" className="chip" onClick={() => addMeal(sw)}>
+                  + {sw.name} ({fmtNum(sw.proteinG)}g P)
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {showCombos && (
+          <div className="dfc-meal-list" style={{ marginBottom: 8 }}>
+            <div className="row between" style={{ marginBottom: 4 }}>
+              <span className="small muted">{t('1-Tap Indian Meal Combos')}</span>
+              {todayMeals.length > 0 && <Button size="sm" variant="ghost" onClick={saveTodaysCombo}>+ {t('Save current')}</Button>}
+            </div>
+            {allCombos.map(c => (
+              <div className="dfc-meal-row" key={c.id}>
+                <div className="dfc-meal-meta">
+                  <span className="dfc-meal-name">{c.name}</span>
+                  <span className="dfc-meal-macros">{fmtNum(c.kcal)} kcal · P {fmtNum(c.proteinG)}g · C {fmtNum(c.carbsG)}g · F {fmtNum(c.fatG)}g</span>
+                </div>
+                <Button size="sm" variant="tinted" onClick={() => addMeal(c)}>+ {t('Log')}</Button>
+              </div>
+            ))}
+          </div>
+        )}
+
         <form className="dfc-meal-form" onSubmit={runFoodSearch}>
           <input
             type="text"
             className="dfc-meal-input"
             value={foodQuery}
             onChange={e => setFoodQuery(e.target.value)}
-            placeholder={t('e.g. 200g chicken breast, 2 boiled eggs')}
+            placeholder={t('e.g. 200g paneer, daal bhat, or barcode')}
           />
           <Button size="sm" variant="tinted" type="submit" disabled={searchingFood}>
             {searchingFood ? t('...') : t('Search')}
           </Button>
           <Button size="sm" variant="ghost" icon="qr" type="button" onClick={scanFoodBarcode} disabled={searchingFood} aria-label={t('Scan barcode')} />
         </form>
+
+        {pendingBarcode && (
+          <form onSubmit={saveCustomBarcode} style={{ marginTop: 8, padding: 10, borderRadius: 10, background: 'var(--surface-2)', border: '1px solid var(--acc)' }}>
+            <div className="row between" style={{ marginBottom: 6 }}>
+              <strong className="small">{t('Save Barcode')} ({pendingBarcode.code})</strong>
+              <Button size="sm" variant="ghost" type="button" onClick={() => setPendingBarcode(null)}>×</Button>
+            </div>
+            <textarea
+              rows={2}
+              className="dfc-meal-input"
+              style={{ width: '100%', marginBottom: 6 }}
+              placeholder={t('Optional: paste label text e.g. "Calories 220 Protein 12g Carbs 24g Fat 8g"')}
+              value={pendingBarcode.labelText}
+              onChange={e => {
+                const txt = e.target.value
+                const parsed = parseNutritionLabel(txt)
+                setPendingBarcode(p => ({ ...p, labelText: txt, ...parsed }))
+              }}
+            />
+            <div className="row" style={{ gap: 6, marginBottom: 6 }}>
+              <input className="dfc-meal-input" style={{ flex: 2 }} placeholder={t('Snack name')} value={pendingBarcode.name} onChange={e => setPendingBarcode(p => ({ ...p, name: e.target.value }))} required />
+              <input className="dfc-meal-input" style={{ flex: 1 }} type="number" placeholder="g" value={pendingBarcode.grams} onChange={e => setPendingBarcode(p => ({ ...p, grams: e.target.value }))} />
+            </div>
+            <div className="row" style={{ gap: 6, marginBottom: 6 }}>
+              <input className="dfc-meal-input" type="number" placeholder="kcal" value={pendingBarcode.kcal} onChange={e => setPendingBarcode(p => ({ ...p, kcal: e.target.value }))} />
+              <input className="dfc-meal-input" type="number" placeholder="P(g)" value={pendingBarcode.proteinG} onChange={e => setPendingBarcode(p => ({ ...p, proteinG: e.target.value }))} />
+              <input className="dfc-meal-input" type="number" placeholder="C(g)" value={pendingBarcode.carbsG} onChange={e => setPendingBarcode(p => ({ ...p, carbsG: e.target.value }))} />
+              <input className="dfc-meal-input" type="number" placeholder="F(g)" value={pendingBarcode.fatG} onChange={e => setPendingBarcode(p => ({ ...p, fatG: e.target.value }))} />
+            </div>
+            <Button size="sm" variant="primary" type="submit" style={{ width: '100%' }}>{t('Save & Log Offline')}</Button>
+          </form>
+        )}
         {foodResults.length > 0 && <div className="dfc-meal-list">
           {foodResults.map((f, idx) => (
             <div className="dfc-meal-row" key={`${f.name}-${idx}`}>

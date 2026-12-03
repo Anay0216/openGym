@@ -88,9 +88,13 @@ export function searchOfflineFoods(query, limit = 8) {
   })
 }
 
-export async function lookupFoodByBarcode(barcode, { fetchImpl = globalThis.fetch } = {}) {
+export async function lookupFoodByBarcode(barcode, { fetchImpl = globalThis.fetch, customBarcodes = null } = {}) {
   const clean = String(barcode || '').replace(/\D+/g, '')
   if (!clean) return []
+  const custom = isMap(customBarcodes) ? customBarcodes[clean] : null
+  if (custom && custom.name) {
+    return [{ ...scaleFood(custom, custom.defaultG || 100), barcode: clean, source: 'custom-barcode' }]
+  }
   const localMatch = PACKAGED_INDIAN_SNACKS.find(f => f.barcode === clean)
 
   if (typeof fetchImpl === 'function') {
@@ -140,11 +144,11 @@ export async function lookupFoodByBarcode(barcode, { fetchImpl = globalThis.fetc
 /**
  * Search Open Food Facts online for food macros, falling back/supplementing with offline foods.
  */
-export async function searchFoodOnline(query, { fetchImpl = globalThis.fetch, limit = 8 } = {}) {
+export async function searchFoodOnline(query, { fetchImpl = globalThis.fetch, limit = 8, customBarcodes = null } = {}) {
   const { cleanQuery, grams, count } = parseQueryQuantity(query)
   if (!cleanQuery) return []
   if (/^\d{8,14}$/.test(cleanQuery)) {
-    return lookupFoodByBarcode(cleanQuery, { fetchImpl })
+    return lookupFoodByBarcode(cleanQuery, { fetchImpl, customBarcodes })
   }
   const offline = searchOfflineFoods(query, 5)
 
@@ -237,4 +241,56 @@ export function dailyMacroTotals(items = []) {
     fatG: r1(fatG),
     fibreG: r1(fibreG),
   }
+}
+
+/** Parse pasted or OCR nutrition label text into per-serving macros. */
+export function parseNutritionLabel(text) {
+  const s = String(text || '')
+  const pick = re => {
+    const m = s.match(re)
+    return m ? Number(m[1]) : 0
+  }
+  const kcal = pick(/(?:energy|calories|kcal)\D{0,12}(\d+(?:\.\d+)?)/i) || pick(/(\d+(?:\.\d+)?)\s*kcal\b/i)
+  const proteinG = pick(/protein[s]?\D{0,12}(\d+(?:\.\d+)?)/i)
+  const carbsG = pick(/(?:carb(?:ohydrate)?s?)\D{0,12}(\d+(?:\.\d+)?)/i)
+  const fatG = pick(/(?:total\s*)?fat\D{0,12}(\d+(?:\.\d+)?)/i)
+  const grams = pick(/serving(?:\s*size)?\D{0,12}(\d+(?:\.\d+)?)\s*(?:g|ml)/i) || 100
+  return {
+    grams: Math.max(1, Math.round(grams)),
+    kcal: Math.round(kcal || (proteinG * 4 + carbsG * 4 + fatG * 9)),
+    proteinG: r1(proteinG),
+    carbsG: r1(carbsG),
+    fatG: r1(fatG),
+  }
+}
+
+export const INDIAN_COMBOS = [
+  { id: 'dal_bhat', name: 'Dal Bhat + Curd Thali', mealType: 'lunch', grams: 500, kcal: 560, proteinG: 20, carbsG: 94, fatG: 9, fibreG: 10 },
+  { id: 'paneer_roti', name: '2 Roti + Paneer Bhurji + Curd', mealType: 'dinner', grams: 330, kcal: 620, proteinG: 29, carbsG: 52, fatG: 31, fibreG: 7 },
+  { id: 'egg_oats', name: '3 Boiled Eggs + Masala Oats', mealType: 'breakfast', grams: 240, kcal: 465, proteinG: 27, carbsG: 42, fatG: 20, fibreG: 6 },
+  { id: 'chicken_rice', name: 'Tandoori Chicken + Jeera Rice', mealType: 'lunch', grams: 380, kcal: 610, proteinG: 48, carbsG: 56, fatG: 18, fibreG: 3 },
+  { id: 'idli_sambar', name: '3 Idli + Sambar + Chutney', mealType: 'breakfast', grams: 360, kcal: 410, proteinG: 14, carbsG: 72, fatG: 7, fibreG: 8 },
+]
+
+export const HIGH_PROTEIN_SWAPS = [
+  { name: 'Whey protein scoop', grams: 30, kcal: 120, proteinG: 24, carbsG: 2.4, fatG: 1.5, fibreG: 0 },
+  { name: 'Paneer (100g)', grams: 100, kcal: 265, proteinG: 18.3, carbsG: 1.2, fatG: 20.8, fibreG: 0 },
+  { name: '2 Boiled eggs', grams: 100, kcal: 155, proteinG: 13, carbsG: 1.1, fatG: 11, fibreG: 0 },
+  { name: 'Chicken breast (150g)', grams: 150, kcal: 248, proteinG: 46.5, carbsG: 0, fatG: 5.4, fibreG: 0 },
+]
+
+/** Compute daily protein target, calorie balance vs burn, and smart Indian swap suggestions. */
+export function computeNutritionCoach(S, totals, burnKcal = 0) {
+  const arr = Array.isArray(S?.bodyweight) ? S.bodyweight : []
+  const lastBw = arr.length ? Number(arr[arr.length - 1]?.w) : 0
+  const bw = lastBw > 0 ? lastBw : (Number(S?.bodyweight) > 0 ? Number(S.bodyweight) : 70)
+  const weightKg = S?.unit === 'lb' ? bw * 0.453592 : bw
+  const proteinTarget = Math.max(80, Math.round(weightKg * 1.6))
+  const proteinLeft = Math.max(0, Math.round(proteinTarget - (totals?.proteinG || 0)))
+  const proteinPct = Math.min(1, (totals?.proteinG || 0) / proteinTarget)
+  const netKcal = Math.round((totals?.kcal || 0) - (burnKcal || 0))
+  const suggestions = proteinLeft >= 10
+    ? HIGH_PROTEIN_SWAPS.filter(s => s.proteinG <= proteinLeft + 15).slice(0, 2)
+    : []
+  return { proteinTarget, proteinLeft, proteinPct, netKcal, suggestions }
 }

@@ -5,18 +5,20 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
 import { fmtNum } from '../lib/format.js'
 import { computeAthleteProfile, evaluateWeeklyQuests } from '../lib/athlete-rank.js'
-import { SUMMIT_GEAR, evaluateSummit } from '../lib/summit.js'
+import { MAX_GEAR_LEVEL, SUMMIT_GEAR, evaluateSummit, gearUpgradeCost } from '../lib/summit.js'
 import Icon from '../components/Icon.jsx'
 import { Button } from '../components/ui.jsx'
 
 const CAMP_COORDS = [
-  [0.08, 0.86],
-  [0.21, 0.72],
-  [0.35, 0.59],
-  [0.49, 0.48],
-  [0.63, 0.36],
-  [0.76, 0.23],
-  [0.88, 0.14],
+  [0.06, 0.87],
+  [0.16, 0.77],
+  [0.27, 0.67],
+  [0.38, 0.56],
+  [0.49, 0.47],
+  [0.60, 0.37],
+  [0.71, 0.28],
+  [0.81, 0.19],
+  [0.90, 0.13],
 ]
 
 export default function Summit() {
@@ -28,7 +30,7 @@ export default function Summit() {
   const [burst, setBurst] = useState(null)
 
   const profile = useMemo(() => computeAthleteProfile(S), [S])
-  const summit = useMemo(() => evaluateSummit(profile.xp), [profile.xp])
+  const summit = useMemo(() => evaluateSummit(profile.xp, profile.ascensions), [profile.xp, profile.ascensions])
   const quests = useMemo(() => evaluateWeeklyQuests(S), [S])
 
   const stateRef = useRef({ summit, profile })
@@ -209,20 +211,34 @@ export default function Summit() {
     }
   }, [])
 
-  const buyGear = g => {
-    if (profile.ownedGear.includes(g.id)) return
-    if (profile.coins < g.cost) {
-      useUI.getState().toast(t('Need {0} coins ({1} more)', String(g.cost), String(g.cost - profile.coins)))
+  const upgradeGear = g => {
+    const curLv = profile.gearLevels[g.id] || 0
+    if (curLv >= MAX_GEAR_LEVEL) return
+    const cost = gearUpgradeCost(g, curLv)
+    if (profile.coins < cost) {
+      useUI.getState().toast(t('Need {0} coins ({1} more)', String(cost), String(cost - profile.coins)))
       return
     }
+    const nextLv = curLv + 1
     update(s => {
       const prev = s.summit && typeof s.summit === 'object' ? s.summit : {}
-      const gear = Array.isArray(prev.gear) ? prev.gear : []
-      s.summit = { ...prev, gear: [...gear, g.id], updatedAt: Date.now() }
+      const gearLevels = { ...profile.gearLevels, [g.id]: nextLv }
+      s.summit = { ...prev, gearLevels, gear: Object.keys(gearLevels), updatedAt: Date.now() }
     })
-    setBurst(`✓ ${g.name}`)
+    setBurst(`✓ ${g.name} Lv.${nextLv}`)
     setTimeout(() => setBurst(null), 1400)
-    useUI.getState().toast(t('Equipped {0} ({1})', t(g.name), g.perk))
+    useUI.getState().toast(t('Equipped {0} Lv.{1} ({2})', t(g.name), String(nextLv), g.perk))
+  }
+
+  const ascendSummit = () => {
+    if (!summit.canAscend) return
+    update(s => {
+      const prev = s.summit && typeof s.summit === 'object' ? s.summit : {}
+      s.summit = { ...prev, ascensions: (profile.ascensions || 0) + 1, updatedAt: Date.now() }
+    })
+    setBurst(`★ ${t('Ascension')} ${profile.ascensions + 1}`)
+    setTimeout(() => setBurst(null), 1800)
+    useUI.getState().toast(t('Peak Star unlocked! +10% permanent XP & harder summit climb.'))
   }
 
   const claimQuest = q => {
@@ -262,7 +278,9 @@ export default function Summit() {
       <div className="card summit-hero">
         <canvas ref={canvasRef} className="summit-canvas" />
         <div className="row between" style={{ marginTop: 10 }}>
-          <strong style={{ color: profile.tier.color }}>{profile.tier.name} League · Lv.{profile.level}</strong>
+          <strong style={{ color: profile.tier.color }}>
+            {profile.tier.name} League · Lv.{profile.level}{profile.ascensions > 0 ? ` · ★${profile.ascensions}` : ''}
+          </strong>
           <span className="small muted">{fmtNum(profile.xp)} XP · {t(profile.weather)}</span>
         </div>
         <div className="pbar step-pbar"><i style={{ '--p': summit.totalPct }} /></div>
@@ -270,8 +288,13 @@ export default function Summit() {
           <div className="step-metric"><span className="step-k">STR</span><span className="step-v">{profile.str}</span></div>
           <div className="step-metric"><span className="step-k">END</span><span className="step-v">{profile.end}</span></div>
           <div className="step-metric"><span className="step-k">CON</span><span className="step-v">{profile.con}</span></div>
-          <div className="step-metric"><span className="step-k">{t('Gear')}</span><span className="step-v">{profile.ownedGear.length}/{SUMMIT_GEAR.length}</span></div>
+          <div className="step-metric"><span className="step-k">{t('Gear')}</span><span className="step-v">{profile.bonuses.totalLevels}/{SUMMIT_GEAR.length * MAX_GEAR_LEVEL}</span></div>
         </div>
+        {summit.canAscend && (
+          <Button variant="primary" icon="sparkles" style={{ width: '100%', marginTop: 10 }} onClick={ascendSummit}>
+            {t('Ascend Peak (+10% Permanent XP)')}
+          </Button>
+        )}
       </div>
 
       {/* Sub-navigation Tabs */}
@@ -309,27 +332,29 @@ export default function Summit() {
       {tab === 'gear' && (
         <div className="card">
           <div className="dfc-sec-head" style={{ marginBottom: 8 }}>
-            <span>{t('Expedition gear')}</span>
+            <span>{t('Expedition gear (Lv 1–3)')}</span>
             <span>{profile.coins} {t('coins available')}</span>
           </div>
           <div className="summit-camps">
             {SUMMIT_GEAR.map(g => {
-              const owned = profile.ownedGear.includes(g.id)
-              const afford = profile.coins >= g.cost
+              const lv = profile.gearLevels[g.id] || 0
+              const maxed = lv >= MAX_GEAR_LEVEL
+              const cost = gearUpgradeCost(g, lv)
+              const afford = !maxed && profile.coins >= cost
               return (
-                <div key={g.id} className={'summit-camp' + (owned ? ' active reached' : ' reached')}>
+                <div key={g.id} className={'summit-camp' + (lv > 0 ? ' active reached' : ' reached')}>
                   <div className="row" style={{ gap: 10 }}>
                     <Icon name={g.icon} />
                     <div>
-                      <strong>{t(g.name)}</strong>
+                      <strong>{t(g.name)} {lv > 0 ? `· Lv.${lv}` : ''}</strong>
                       <div className="small muted">{t(g.perk)}</div>
                     </div>
                   </div>
-                  {owned ? (
-                    <span className="tag" style={{ color: 'var(--green-ink)', background: 'color-mix(in srgb,var(--green) 16%,transparent)' }}>{t('Equipped')}</span>
+                  {maxed ? (
+                    <span className="tag" style={{ color: 'var(--green-ink)', background: 'color-mix(in srgb,var(--green) 16%,transparent)' }}>{t('Max Lv.3')}</span>
                   ) : (
-                    <Button size="sm" variant={afford ? 'primary' : 'ghost'} disabled={!afford} onClick={() => buyGear(g)}>
-                      {g.cost} {t('coins')}
+                    <Button size="sm" variant={afford ? 'primary' : 'ghost'} disabled={!afford} onClick={() => upgradeGear(g)}>
+                      {lv === 0 ? `${cost} ${t('coins')}` : `${t('Upgrade')} (${cost})`}
                     </Button>
                   )}
                 </div>
@@ -342,14 +367,14 @@ export default function Summit() {
       {tab === 'rank' && (
         <div className="card">
           <div className="dfc-sec-head" style={{ marginBottom: 8 }}>
-            <span>{t('Weekly quests')}</span>
-            <span>{quests.filter(q => q.done).length}/3</span>
+            <span>{t('Weekly quests & bosses')}</span>
+            <span>{quests.filter(q => q.done).length}/{quests.length}</span>
           </div>
           <div className="island-raids">
             {quests.map(q => (
               <div className={'island-raid-row' + (q.done ? ' defeated' : '')} key={q.id}>
                 <div className="row between">
-                  <strong>{t(q.name)}</strong>
+                  <strong>{q.isBoss ? '⛰️ ' : ''}{t(q.name)}</strong>
                   <span className="small muted">{fmtNum(q.progress)} / {fmtNum(q.target)} {q.unit}</span>
                 </div>
                 <div className="small muted">{t(q.subtitle)}</div>

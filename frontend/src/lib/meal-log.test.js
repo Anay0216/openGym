@@ -7,6 +7,9 @@ import {
   removeMealItem,
   mealsOf,
   dailyMacroTotals,
+  parseNutritionLabel,
+  INDIAN_COMBOS,
+  computeNutritionCoach,
 } from './meal-log.js'
 
 describe('meal-log', () => {
@@ -84,5 +87,25 @@ describe('meal-log', () => {
     expect(online[0].source).toBe('openfoodfacts-barcode')
     expect(online[0].name).toContain('Saffola Masala Oats')
     expect(online[0].grams).toBe(40)
+  })
+
+  it('supports custom offline barcode memory, nutrition label parsing, Indian combos, and protein coach', async () => {
+    const customBarcodes = {
+      '8909999999999': { name: 'Local Chana Jor', kcal: 450, proteinG: 20, carbsG: 55, fatG: 15, defaultG: 50 },
+    }
+    const res = await lookupFoodByBarcode('8909999999999', { fetchImpl: null, customBarcodes })
+    expect(res[0].source).toBe('custom-barcode')
+    expect(res[0].name).toBe('Local Chana Jor')
+    expect(res[0].kcal).toBe(225)
+
+    const parsed = parseNutritionLabel('Serving Size 40g Calories 180 Protein 10g Carbs 22g Fat 5g')
+    expect(parsed).toMatchObject({ grams: 40, kcal: 180, proteinG: 10, carbsG: 22, fatG: 5 })
+
+    expect(INDIAN_COMBOS.length).toBeGreaterThanOrEqual(5)
+    const coach = computeNutritionCoach({ unit: 'kg', bodyweight: [{ w: 75 }] }, { kcal: 1400, proteinG: 50 }, 500)
+    expect(coach.proteinTarget).toBe(120)
+    expect(coach.proteinLeft).toBe(70)
+    expect(coach.netKcal).toBe(900)
+    expect(coach.suggestions.length).toBeGreaterThan(0)
   })
 })

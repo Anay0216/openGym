@@ -10,14 +10,14 @@ import Icon from './Icon.jsx'
 export function AthleteRankCard({ S }) {
   const nav = useNavigate()
   const profile = useMemo(() => computeAthleteProfile(S), [S])
-  const summit = useMemo(() => evaluateSummit(profile.xp), [profile.xp])
+  const summit = useMemo(() => evaluateSummit(profile.xp, profile.ascensions), [profile.xp, profile.ascensions])
 
   return (
     <div className="card tap-host rank-home-card" data-athlete-rank>
       <CardHead
         icon="crown"
         tint={profile.tier.color}
-        eyebrow={t('{0} League · {1} XP', profile.tier.name, fmtNum(profile.xp))}
+        eyebrow={t('{0} League · {1} XP{2}', profile.tier.name, fmtNum(profile.xp), profile.ascensions > 0 ? ` · ★${profile.ascensions}` : '')}
         title={t('Lv.{0} · {1}m {2}', String(profile.level), fmtNum(summit.altitudeM), t(summit.currentCamp.name))}
         sub={`STR ${profile.str} · END ${profile.end} · CON ${profile.con} · ${fmtNum(profile.coins)} coins`}
         open={{ onClick: () => nav('/summit') }}

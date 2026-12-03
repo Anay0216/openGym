@@ -46,6 +46,8 @@ import { cleanCircuit, defaultCircuit, RUNWALK, RUNWALK_WARM, applyProgramAdvanc
 import { modeName, MODE_HINT } from './lib/circuit-copy.js'
 import { REST_MAX, fmtRest, restWheelValue, fmtDuration } from './lib/duration.js'
 import Icon from './components/Icon.jsx'
+import { computeAthleteProfile } from './lib/athlete-rank.js'
+import { evaluateSummit } from './lib/summit.js'
 import CommunityBits from './components/CommunityBits.jsx'
 import './views/Community.css'
 import { SeasonDeco } from './components/Seasonal.jsx'
@@ -4686,8 +4688,14 @@ function KeepInRoutine({ additions }) {
   </div>
 }
 
-function FinishSummary({ w, prs, e1prs = [], additions = [], close }) {
+function FinishSummary({ w, prs, e1prs = [], additions = [], rankDelta = null, close }) {
   const st = useStore(s => s.S)
+  const rankedUp = rankDelta && rankDelta.after.tier.id !== rankDelta.before.tier.id
+  const leveledUp = rankDelta && rankDelta.after.level > rankDelta.before.level
+  const campReached = rankDelta && rankDelta.afterSummit.currentCamp.id !== rankDelta.beforeSummit.currentCamp.id
+  const xpGain = rankDelta ? Math.max(0, rankDelta.after.xp - rankDelta.before.xp) : 0
+  const altGain = rankDelta ? Math.max(0, rankDelta.afterSummit.altitudeM - rankDelta.beforeSummit.altitudeM) : 0
+  const coinGain = rankDelta ? Math.max(0, rankDelta.after.coins - rankDelta.before.coins) : 0
   return <div style={{ textAlign: 'center', padding: '8px 0' }}>
     {/* Sticky, so the summary can be left from the top however far it has been scrolled. */}
     <div className="fin-x"><button type="button" className="iconbtn" aria-label={t('Close')} onClick={() => closeThenNav(close, '/home')}><Icon name="xmark" /></button></div>
@@ -4704,6 +4712,22 @@ function FinishSummary({ w, prs, e1prs = [], additions = [], close }) {
       {prs.map(id => <div key={id} className="small accent row" style={{ gap: 6, alignItems: 'flex-start' }}><Icon name="trophy" style={{ fontSize: 'var(--fs-footnote)', marginTop: 2, flex: 'none' }} /><span>{t('New PR:')} <span className={exerciseNameClass(EXIDX[id])}>{EXIDX[id] ? exerciseNameFor(EXIDX[id]) : id}</span></span></div>)}
       {e1prs.map(p => <div key={p.id} className="small accent row" style={{ gap: 6, alignItems: 'flex-start' }}><Icon name="chartLine" style={{ fontSize: 'var(--fs-footnote)', marginTop: 2, flex: 'none' }} /><span>{t('Best estimated 1RM:')} <span className={exerciseNameClass(EXIDX[p.id])}>{EXIDX[p.id] ? exerciseNameFor(EXIDX[p.id]) : p.id}</span> · {fmtNum(p.est)} {st.unit}</span></div>)}
     </div>}
+    {rankDelta && (xpGain > 0 || coinGain > 0 || rankedUp || leveledUp || campReached) && (
+      <div style={{ textAlign: 'start', marginBottom: 12, padding: '10px 12px', borderRadius: 12, background: 'var(--surface-2)', border: `1px solid ${rankedUp || campReached ? rankDelta.after.tier.color : 'var(--sep)'}` }}>
+        <div className="row between" style={{ marginBottom: 4 }}>
+          <strong style={{ color: rankDelta.after.tier.color }}>
+            {rankedUp ? t('RANK UP! {0} → {1}', rankDelta.before.tier.name, rankDelta.after.tier.name)
+              : campReached ? t('NEW CAMP! {0}', t(rankDelta.afterSummit.currentCamp.name))
+              : leveledUp ? t('LEVEL UP! Lv.{0}', String(rankDelta.after.level))
+              : t('{0} League · Lv.{1}', rankDelta.after.tier.name, String(rankDelta.after.level))}
+          </strong>
+          <span className="small" style={{ color: 'var(--gold-ink)', fontWeight: 700 }}>+{fmtNum(coinGain)} {t('coins')}</span>
+        </div>
+        <div className="small muted">
+          +{fmtNum(xpGain)} XP · +{fmtNum(altGain)}m {t('climbed')} ({fmtNum(rankDelta.afterSummit.altitudeM)}m {t(rankDelta.afterSummit.currentCamp.name)})
+        </div>
+      </div>
+    )}
     <CircuitResults w={w} />
     {/* Done is one tap away right under the numbers: the body map, what's next and the photo
         corner sit below it for whoever wants them, nobody has to scroll to leave (Discord). */}
@@ -4791,6 +4815,8 @@ function doFinishWorkout({ end: endAt, auto } = {}) {
   // Ended by itself: said on the summary and in History, and Reopen kept here for 24 hours.
   if (autoEnd) { w.autoEnded = auto === 'left' ? 'left' : 'idle'; saveReopen(reopenRecord(st, A, w, { reason: w.autoEnded })) }
   // Read before the session is gone: the summary offers these to their routines (#592).
+  const beforeProfile = computeAthleteProfile(st)
+  const beforeSummit = evaluateSummit(beforeProfile.xp, beforeProfile.ascensions)
   const additions = past ? [] : routineAdditions(A, st.routines)
   let shown = w
   update(s => {
@@ -4826,8 +4852,11 @@ function doFinishWorkout({ end: endAt, auto } = {}) {
   // on Discard: its bar is app-wide and would chime over the summary, and its callback writes
   // into s.active, which is gone. What it held is not logged, like any set left unchecked.
   useUI.getState().stopWork()
+  const afterProfile = computeAthleteProfile(S())
+  const afterSummit = evaluateSummit(afterProfile.xp, afterProfile.ascensions)
+  const rankDelta = { before: beforeProfile, after: afterProfile, beforeSummit, afterSummit }
   beep(snd(), 880, 0.15); beep(snd(), 1100, 0.15, 0.18); beep(snd(), 1320, 0.3, 0.36)
-  ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} additions={additions} close={close} />, { kind: 'center', locked: true, wide: true })
+  ui().openSheet(close => <FinishSummary w={shown} prs={prs} e1prs={e1prs} additions={additions} rankDelta={rankDelta} close={close} />, { kind: 'center', locked: true, wide: true })
 }
 
 /**

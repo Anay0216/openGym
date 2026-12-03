@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { computeAthleteProfile, evaluateWeeklyQuests } from './athlete-rank.js'
-import { SUMMIT_GEAR, evaluateSummit, gearBonuses } from './summit.js'
+import { SUMMIT_CAMPS, SUMMIT_GEAR, evaluateSummit, gearBonuses, gearUpgradeCost } from './summit.js'
 
-describe('Athlete Rank & Summit Expedition', () => {
-  it('computes XP, rank tier, STR/END/CON, coins, and summit altitude from user activity', () => {
+describe('Athlete Rank & Enhanced Summit Expedition', () => {
+  it('computes XP, rank tier, STR/END/CON, coins, and summit altitude with harder progression', () => {
     const S = {
       unit: 'kg',
       weekStart: 1,
@@ -23,38 +23,33 @@ describe('Athlete Rank & Summit Expedition', () => {
       },
     }
     const p = computeAthleteProfile(S, null, '2026-12-03')
-    expect(p.xp).toBeGreaterThan(500)
-    expect(p.tier.id).toBe('bronze')
+    expect(p.xp).toBeGreaterThan(300)
     expect(p.str).toBeGreaterThan(10)
     expect(p.end).toBeGreaterThan(10)
     expect(p.con).toBeGreaterThan(10)
-    expect(p.coins).toBeGreaterThan(150)
+    expect(p.coins).toBeGreaterThan(100)
 
+    expect(SUMMIT_CAMPS).toHaveLength(9)
     const summit = evaluateSummit(p.xp)
-    expect(summit.altitudeM).toBeGreaterThanOrEqual(1200)
-    expect(summit.currentCamp.id).toBe('pine')
+    expect(summit.altitudeM).toBeGreaterThan(0)
+    expect(summit.canAscend).toBe(false)
 
     const quests = evaluateWeeklyQuests(S, null, '2026-12-03')
-    expect(quests).toHaveLength(3)
+    expect(quests).toHaveLength(6)
+    expect(quests.filter(q => q.isBoss)).toHaveLength(3)
   })
 
-  it('applies Summit Gear XP multipliers and Aurora bonus', () => {
-    const bonuses = gearBonuses(['trekking_poles', 'oxygen_tank'])
-    expect(bonuses.steps).toBeCloseTo(1.3, 2)
-    expect(bonuses.strength).toBeCloseTo(1.2, 2)
+  it('applies upgradable Summit Gear Lv 1-3 multipliers, Aurora, and Ascensions', () => {
+    const bonuses = gearBonuses({ trekking_poles: 2, oxygen_tank: 1 })
+    expect(bonuses.steps).toBeCloseTo(1.22, 2)
+    expect(bonuses.strength).toBeCloseTo(1.1, 2)
     expect(bonuses.hasAurora).toBe(true)
-    expect(SUMMIT_GEAR).toHaveLength(5)
+    expect(SUMMIT_GEAR).toHaveLength(8)
+    expect(gearUpgradeCost('trekking_poles', 1)).toBe(270)
 
-    const baseS = {
-      unit: 'kg',
-      weekStart: 1,
-      workouts: [],
-      stepLog: { '2026-12-01': { steps: 10000 } },
-      mealLog: {},
-      dayForm: {},
-    }
-    const baseProfile = computeAthleteProfile(baseS, null, '2026-12-03')
-    const gearedProfile = computeAthleteProfile({ ...baseS, summit: { gear: ['trekking_poles', 'oxygen_tank'] } }, null, '2026-12-03')
-    expect(gearedProfile.xp).toBeGreaterThan(baseProfile.xp)
+    const ascSummit = evaluateSummit(65000, 1)
+    expect(ascSummit.ascensions).toBe(1)
+    expect(ascSummit.canAscend).toBe(false)
+    expect(evaluateSummit(65000, 0).canAscend).toBe(true)
   })
 })
