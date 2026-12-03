@@ -4725,3 +4725,16 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .island-item-name{font-size:11px;line-height:1.15;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
 .island-item-cost{font-size:11px;font-weight:700;padding:1px 6px;border-radius:999px;background:var(--surface-3);color:var(--label-2)}
 .island-item-cost.ok{color:var(--gold-ink)}
+
+/* ----------------------------------------------------- Step & Burn Tracker -- */
+.step-pbar{height:7px;margin:10px 0}
+.step-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(72px,1fr));gap:8px;margin-top:6px}
+.step-metric{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:var(--surface-2)}
+.step-k{font-size:11px;color:var(--label-2)}
+.step-v{font-size:var(--fs-footnote);font-weight:700;font-variant-numeric:tabular-nums;color:var(--label)}
+.step-week{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px;align-items:end}
+.step-day{display:flex;flex-direction:column;align-items:center;gap:4px}
+.step-bar-wrap{width:100%;height:34px;border-radius:6px;background:var(--surface-2);display:flex;align-items:flex-end;overflow:hidden}
+.step-bar{width:100%;background:var(--orange);border-radius:6px;transition:height .2s ease}
+.step-bar.hit{background:var(--green)}
+.step-day-lbl{font-size:11px;color:var(--label-2)}

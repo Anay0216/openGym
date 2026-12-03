@@ -38,6 +38,7 @@ import { FastingLine } from '../components/SisterApps.jsx'
 import { ChallengesCard } from '../components/Challenges.jsx'
 import { IslandHomeCard } from '../components/IslandCard.jsx'
 import DailyFormCard from '../components/DailyFormCard.jsx'
+import StepTrackerCard from '../components/StepTrackerCard.jsx'
 import { isOn } from '../lib/modules.js'
 import { computeReadiness } from '../lib/readiness.js'
 import { evaluateMesocycleAutopilot } from '../lib/mesocycle.js'
@@ -232,6 +233,9 @@ export default function Home() {
 
     {/* Minimal Daily Form: quick check-in (sleep/energy/soreness/stress) & meals/nutrition. */}
     <DailyFormCard S={S} />
+
+    {/* Advanced Step & Calorie Burn Tracker: steps, distance, active/workout/total burn, 7-day bars. */}
+    <StepTrackerCard S={S} />
 
     {/* Monday: Your week; the 1st: Your month (lib/recap.js). Off in Settings → Look & Home. */}
     <RecapHomeCard S={S} />
