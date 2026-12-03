@@ -456,3 +456,27 @@ async function readOnce(getState, force, now, applyFn) {
   told(h)
   return h
 }
+
+/** Write a logged meal's nutrition macros to Health Connect / Apple Health if enabled. */
+export async function syncNutrition(item) {
+  if (!MOBILE || !item || typeof item !== 'object') return { written: false }
+  try {
+    const h = await loadHealth()
+    if (!h?.on) return { written: false }
+    const p = await plugin()
+    if (!p?.HC?.writeNutrition) return { written: false }
+    return await p.HC.writeNutrition({
+      id: item.id,
+      name: item.name,
+      mealType: item.mealType,
+      kcal: Number(item.kcal) || 0,
+      proteinG: Number(item.proteinG) || 0,
+      carbsG: Number(item.carbsG) || 0,
+      fatG: Number(item.fatG) || 0,
+      fibreG: Number(item.fibreG) || 0,
+      at: Number(item.at) || Date.now(),
+    })
+  } catch {
+    return { written: false }
+  }
+}

@@ -22,6 +22,11 @@ import androidx.health.connect.client.records.SleepSessionRecord;
 import androidx.health.connect.client.records.RestingHeartRateRecord;
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord;
 import androidx.health.connect.client.records.StepsRecord;
+import androidx.health.connect.client.records.NutritionRecord;
+import androidx.health.connect.client.records.MealType;
+import androidx.health.connect.client.units.Energy;
+import androidx.health.connect.client.units.Mass;
+import java.time.ZoneOffset;
 import androidx.health.connect.client.aggregate.AggregationResultGroupedByPeriod;
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest;
 import androidx.health.connect.client.records.metadata.Metadata;
@@ -98,6 +103,7 @@ public class HealthConnectPlugin extends Plugin {
     private static final String WRITE_WEIGHT = "android.permission.health.WRITE_WEIGHT";
     // Optional (#724): the estimated active energy of each workout, written beside its session.
     private static final String WRITE_CALORIES = "android.permission.health.WRITE_ACTIVE_CALORIES_BURNED";
+    private static final String WRITE_NUTRITION = "android.permission.health.WRITE_NUTRITION";
     private static final String READ_HEART_RATE = "android.permission.health.READ_HEART_RATE";
     private static final String READ_WEIGHT = "android.permission.health.READ_WEIGHT";
     private static final String READ_HISTORY = "android.permission.health.READ_HEALTH_DATA_HISTORY";
@@ -622,6 +628,59 @@ public class HealthConnectPlugin extends Plugin {
                 || granted.contains(READ_HRV) || granted.contains(READ_STEPS));
         r.put("exercise", granted.contains(READ_EXERCISE));
         return r;
+    }
+
+    @PluginMethod
+    public void writeNutrition(PluginCall call) {
+        if (!"available".equals(sdkStatus())) {
+            call.resolve(new JSObject().put("written", false).put("reason", "unavailable"));
+            return;
+        }
+        worker.execute(() -> {
+            try {
+                if (!granted().contains(WRITE_NUTRITION)) {
+                    call.resolve(new JSObject().put("written", false).put("reason", "permission"));
+                    return;
+                }
+                long atMs = call.getLong("at", System.currentTimeMillis());
+                Instant start = Instant.ofEpochMilli(atMs);
+                Instant end = start.plusSeconds(60);
+                ZoneOffset offset = ZoneId.systemDefault().getRules().getOffset(start);
+                String name = call.getString("name", "Meal");
+                String mealTypeStr = call.getString("mealType", "snack");
+                int mealType = MealType.MEAL_TYPE_SNACK;
+                if ("breakfast".equals(mealTypeStr)) mealType = MealType.MEAL_TYPE_BREAKFAST;
+                else if ("lunch".equals(mealTypeStr)) mealType = MealType.MEAL_TYPE_LUNCH;
+                else if ("dinner".equals(mealTypeStr)) mealType = MealType.MEAL_TYPE_DINNER;
+                String id = call.getString("id", "meal-" + atMs);
+                double kcal = call.getDouble("kcal", 0.0);
+                double proteinG = call.getDouble("proteinG", 0.0);
+                double carbsG = call.getDouble("carbsG", 0.0);
+                double fatG = call.getDouble("fatG", 0.0);
+                double fibreG = call.getDouble("fibreG", 0.0);
+
+                NutritionRecord record = new NutritionRecord(
+                        start, offset, end, offset,
+                        Metadata.manualEntry(id, System.currentTimeMillis()),
+                        null, null, null,
+                        Energy.kilocalories(kcal),
+                        null, null, null, null, null,
+                        Mass.grams(fibreG),
+                        null, null, null, null, null, null, null, null, null, null, null, null, null,
+                        Mass.grams(proteinG),
+                        null, null, null, null, null, null,
+                        Mass.grams(carbsG),
+                        Mass.grams(fatG),
+                        null, null, null, null, null, null, null, null, null, null,
+                        name,
+                        mealType
+                );
+                insert(Collections.singletonList(record));
+                call.resolve(new JSObject().put("written", true));
+            } catch (Throwable e) {
+                call.resolve(new JSObject().put("written", false).put("reason", String.valueOf(e.getMessage())));
+            }
+        });
     }
 
     // Health Connect's own screen for the data apps wrote, where the user can look at and delete

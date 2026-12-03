@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { t, tn } from '../lib/i18n.js'
 import { fmtNum, todayISO } from '../lib/format.js'
 import { MOBILE, nativePlatform } from '../lib/mobile.js'
-import { loadHealth, onHealthChange } from '../lib/health-sync.js'
+import { loadHealth, onHealthChange, syncNutrition } from '../lib/health-sync.js'
 import { vitalsSummary } from '../lib/vitals.js'
 import { FORM_KEYS, formDays, formOf, formScore, offerCheckin, withForm } from '../lib/daily-form.js'
 import { useStore } from '../store/useStore.js'
@@ -14,6 +14,7 @@ import { displayScale } from '../lib/effort.js'
 import { computeReadiness } from '../lib/readiness.js'
 import { habitsOf, withHabits, habitStreak } from '../lib/day-habits.js'
 import { painOf, withPain } from '../lib/pain-log.js'
+import { MEAL_TYPES, searchFoodOnline, mealsOf, withMealItem, removeMealItem, dailyMacroTotals } from '../lib/meal-log.js'
 import { timeOfDayPerformance, learnedPreferences, adherenceAndDrift } from '../lib/habit-engine.js'
 import {
   extractFeatures,
@@ -92,6 +93,10 @@ export default function DailyFormCard({ S }) {
   const [h, setH] = useState(null)
   const [platform, setPlatform] = useState(null)
   const [expanded, setExpanded] = useState(true)
+  const [mealType, setMealType] = useState('lunch')
+  const [foodQuery, setFoodQuery] = useState('')
+  const [foodResults, setFoodResults] = useState([])
+  const [searchingFood, setSearchingFood] = useState(false)
   useEffect(() => {
     if (!MOBILE) return
     let gone = false
@@ -132,7 +137,8 @@ export default function DailyFormCard({ S }) {
   const todayForm = formOf(S, today) || {}
   const todayHabits = habitsOf(S, today) || {}
   const todayPain = painOf(S, today)
-  const hasHabitsOrPain = Object.keys(todayHabits).length > 0 || todayPain.length > 0
+  const todayMeals = mealsOf(S, today)
+  const hasHabitsOrPain = Object.keys(todayHabits).length > 0 || todayPain.length > 0 || todayMeals.length > 0
 
   if (!days.length && !anyVital && !hasHabitsOrPain && S.dailyForm !== true && !offer) return null
 
@@ -167,6 +173,30 @@ export default function DailyFormCard({ S }) {
     else if (found.severity < 8) next = cur.map(p => (p.area === area ? { ...p, severity: 8, kind: 'sharp' } : p))
     else next = cur.filter(p => p.area !== area)
     s.painLog = withPain(s.painLog, today, next)
+  })
+  const runFoodSearch = async e => {
+    e?.preventDefault?.()
+    if (!foodQuery.trim()) return
+    setSearchingFood(true)
+    const res = await searchFoodOnline(foodQuery.trim())
+    setFoodResults(res)
+    setSearchingFood(false)
+  }
+  const addMeal = food => {
+    const item = { ...food, mealType, id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, at: Date.now() }
+    useStore.getState().update(s => {
+      s.mealLog = withMealItem(s.mealLog, today, item)
+      const totals = dailyMacroTotals(mealsOf(s, today))
+      s.dayHabits = withHabits(s.dayHabits, today, { ...(habitsOf(s, today) || {}), kcal: totals.kcal, proteinG: totals.proteinG, carbsG: totals.carbsG, fatG: totals.fatG })
+    })
+    syncNutrition(item).catch(() => {})
+    setFoodResults([])
+    setFoodQuery('')
+  }
+  const delMeal = itemId => useStore.getState().update(s => {
+    s.mealLog = removeMealItem(s.mealLog, today, itemId)
+    const totals = dailyMacroTotals(mealsOf(s, today))
+    s.dayHabits = withHabits(s.dayHabits, today, { ...(habitsOf(s, today) || {}), kcal: totals.kcal, proteinG: totals.proteinG, carbsG: totals.carbsG, fatG: totals.fatG })
   })
 
   const recent = days.filter(d => d.d > isoBack(today, 14))
@@ -279,6 +309,54 @@ export default function DailyFormCard({ S }) {
             <Button key={k} size="sm" variant={todayHabits[k] ? 'tinted' : 'ghost'} onClick={() => toggleHabit(k)}>{label}</Button>
           ))}
         </div>
+      </div>
+
+      <div className="dfc-sec">
+        <div className="dfc-sec-head">
+          <span>{t('Meals & nutrition')}</span>
+          <span>{todayMeals.length > 0 ? `${fmtNum(dailyMacroTotals(todayMeals).kcal)} kcal · ${fmtNum(dailyMacroTotals(todayMeals).proteinG)}g P` : t('Online lookup')}</span>
+        </div>
+        <div className="dfc-chips">
+          {MEAL_TYPES.map(mt => (
+            <Button key={mt} size="sm" variant={mealType === mt ? 'tinted' : 'ghost'} onClick={() => setMealType(mt)}>
+              {t(mt.charAt(0).toUpperCase() + mt.slice(1))}
+            </Button>
+          ))}
+        </div>
+        <form className="dfc-meal-form" onSubmit={runFoodSearch}>
+          <input
+            type="text"
+            className="dfc-meal-input"
+            value={foodQuery}
+            onChange={e => setFoodQuery(e.target.value)}
+            placeholder={t('e.g. 200g chicken breast, 2 boiled eggs')}
+          />
+          <Button size="sm" variant="tinted" type="submit" disabled={searchingFood}>
+            {searchingFood ? t('...') : t('Search')}
+          </Button>
+        </form>
+        {foodResults.length > 0 && <div className="dfc-meal-list">
+          {foodResults.map((f, idx) => (
+            <div className="dfc-meal-row" key={`${f.name}-${idx}`}>
+              <div className="dfc-meal-meta">
+                <span className="dfc-meal-name">{f.name} ({fmtNum(f.grams)}g)</span>
+                <span className="dfc-meal-macros">{fmtNum(f.kcal)} kcal · P {fmtNum(f.proteinG)}g · C {fmtNum(f.carbsG)}g · F {fmtNum(f.fatG)}g</span>
+              </div>
+              <Button size="sm" variant="tinted" onClick={() => addMeal(f)}>+ {t('Add')}</Button>
+            </div>
+          ))}
+        </div>}
+        {todayMeals.length > 0 && <div className="dfc-meal-list">
+          {todayMeals.map(m => (
+            <div className="dfc-meal-row" key={m.id}>
+              <div className="dfc-meal-meta">
+                <span className="dfc-meal-name">[{m.mealType}] {m.name}</span>
+                <span className="dfc-meal-macros">{fmtNum(m.kcal)} kcal · P {fmtNum(m.proteinG)}g · C {fmtNum(m.carbsG)}g · F {fmtNum(m.fatG)}g</span>
+              </div>
+              <Button size="sm" variant="ghost" onClick={() => delMeal(m.id)}>×</Button>
+            </div>
+          ))}
+        </div>}
       </div>
 
       <div className="dfc-sec">

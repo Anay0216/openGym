@@ -110,6 +110,7 @@ export const DEF = {
   // both merged per day by `_ts` via sync-merge.js STAMPED_MAPS.
   dayHabits: {},
   painLog: {},
+  mealLog: {},
   // On-device self-training ML Body Twin weights (lib/ml-body-model.js), auto-updated on workout finish.
   mlModel: null,
   // Body measurements (#82, #699): one check-in per day; canonical cm, kg or % according to

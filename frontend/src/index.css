@@ -1078,6 +1078,13 @@ body.chips-dragging *{cursor:inherit}
 .dfc-chips{display:flex;flex-wrap:wrap;gap:6px}
 .dfc-badge-warn{background:rgba(245,158,11,.16);color:#f59e0b;padding:2px 8px;border-radius:999px;font-size:var(--fs-caption);font-weight:600}
 .dfc-badge-alert{background:rgba(239,68,68,.16);color:#ef4444;padding:2px 8px;border-radius:999px;font-size:var(--fs-caption);font-weight:600}
+.dfc-meal-form{display:flex;gap:6px;margin-top:8px}
+.dfc-meal-input{flex:1;min-width:0;min-height:38px;padding:6px 10px;border-radius:10px;border:1px solid var(--sep);background:var(--surface-2);color:var(--label);font:inherit;font-size:var(--fs-subhead)}
+.dfc-meal-list{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.dfc-meal-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:var(--surface-2);border-radius:10px}
+.dfc-meal-meta{display:flex;flex-direction:column;min-width:0}
+.dfc-meal-name{font-size:var(--fs-subhead);font-weight:600;color:var(--label);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dfc-meal-macros{font-size:var(--fs-caption);color:var(--label-2)}
 .dfc-in-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .dfc-in-t{font-size:var(--fs-subhead);color:var(--label);font-weight:500}
 .dfc-in-s{font-size:var(--fs-caption);color:var(--label-2)}
