@@ -68,7 +68,7 @@ const _DPR = (typeof window !== 'undefined' && window.devicePixelRatio) || 1;
 // browser even with our generous world-bounds padding (e.g. 1536 × 1488
 // world × 3 = 4608 × 4464 cache, comfortably below the typical 8192/16384
 // limits) and so memory stays bounded on very-high-DPI devices.
-const CACHE_SCALE = Math.min(3, Math.max(2, Math.ceil(_DPR * 1.5)));
+const CACHE_SCALE = Math.min(2, Math.max(1, Math.ceil(_DPR)));
 
 // Shadow tuning. Pre-blurring happens once at asset-load time; the
 // renderer just transforms + alphas the silhouettes per frame.
@@ -225,6 +225,7 @@ export class Renderer {
     }
 
     resize() {
+        if (!this.ctx) return;
         const dpr = window.devicePixelRatio || 1;
         const w = window.innerWidth;
         const h = window.innerHeight;
@@ -249,6 +250,7 @@ export class Renderer {
 
     /** Draw the entire frame, but only when something has actually changed. */
     draw() {
+        if (!this.ctx) return;
         this._snapshotAnims();
         // Any pending anim — even one whose start time is still in the
         // future — must keep the loop alive so we eventually reach its
@@ -260,6 +262,7 @@ export class Renderer {
 
         const ctx = this.ctx;
         const { w, h } = this.cssSize();
+        if (w <= 0 || h <= 0) return;
         ctx.clearRect(0, 0, w, h);
 
         this._ensureChromeCache(w, h);

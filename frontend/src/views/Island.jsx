@@ -93,36 +93,48 @@ export default function Island() {
     initAssetsImmediate()
     loadUiAudio()
 
-    const game = new Game(canvas, {
-      update: () => {},
-      showToast: msg => toast(msg),
-      hud: { syncToggles: () => {} },
-    })
-    gameRef.current = game
-    game.setCategory('buildings')
-    game.selectAsset('house')
+    let game = null
+    try {
+      game = new Game(canvas, {
+        update: () => {},
+        showToast: msg => toast(msg),
+        hud: { syncToggles: () => {} },
+      })
+      gameRef.current = game
+      game.setCategory('buildings')
+      game.selectAsset('house')
 
-    game.onBeforePlace = assetId => {
-      const cost = assetCost(assetId)
-      if (balanceRef.current < cost) {
-        toast(t('Need {0} coins ({1} more). Log workouts to earn more!', String(cost), String(cost - balanceRef.current)))
-        return false
+      game.onBeforePlace = assetId => {
+        const cost = assetCost(assetId)
+        if (balanceRef.current < cost) {
+          toast(t('Need {0} coins ({1} more). Log workouts to earn more!', String(cost), String(cost - balanceRef.current)))
+          return false
+        }
+        return true
       }
-      return true
-    }
-    game.onPlaced = assetId => {
-      persistIsland(assetCost(assetId))
-    }
-    game.onErased = assetId => {
-      persistIsland(assetId ? -assetCost(assetId) : 0)
-    }
+      game.onPlaced = assetId => {
+        persistIsland(assetCost(assetId))
+      }
+      game.onErased = assetId => {
+        persistIsland(assetId ? -assetCost(assetId) : 0)
+      }
 
-    const saved = useStore.getState().S.island
-    if (saved?.tileMap) {
-      game.deserialize(saved)
-    } else {
-      seedStarterIsland(game)
-      persistIsland(0)
+      const saved = useStore.getState().S.island
+      let restored = false
+      if (saved?.tileMap) {
+        try {
+          restored = game.deserialize(saved)
+        } catch (err) {
+          console.warn('[island] failed to restore saved tileMap, reseeding:', err)
+        }
+      }
+      if (!restored) {
+        seedStarterIsland(game)
+        persistIsland(0)
+      }
+    } catch (err) {
+      console.error('[island] init failed:', err)
+      toast(t('Could not start island renderer'))
     }
 
     const syncSize = () => {
@@ -149,7 +161,7 @@ export default function Island() {
     return () => {
       cancelled = true
       ro.disconnect()
-      game.destroy()
+      game?.destroy()
       gameRef.current = null
     }
   }, [persistIsland])
