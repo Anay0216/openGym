@@ -188,114 +188,137 @@ function buildContactPoints(srcCanvas, displayW, displayH) {
     });
 }
 
-export async function loadAssets(onProgress = () => {}) {
+export function initAssetsImmediate() {
     if (_assets) return _assets;
-    const out = {};
-    const total = ASSET_MANIFEST.length;
-    let imageCount = 0;
-    let fallbackCount = 0;
-
-    for (let i = 0; i < total; i++) {
-        const entry = ASSET_MANIFEST[i];
-        const meta = {
-            id: entry.id,
-            name: entry.name,
-            category: entry.category,
-            kind: entry.kind,
-            footprint: entry.footprint,
-            tileLike: entry.tileLike === true,
-            noShadow: entry.noShadow === true,
-            flatBase: entry.flatBase === true,
-            shadowStyle: entry.shadowStyle ?? 'cast',
-        };
-
-        let record = null;
-
-        if (entry.filename) {
-            try {
-                const img = await loadImageElement(`./mykonos/assets/${entry.filename}`);
-                record = imageToAsset(img, entry.footprint, entry.kind, {
-                    sizeScale: entry.sizeScale ?? 1,
-                    tileLike:  entry.tileLike === true,
-                    fitCell:   entry.fitCell === true,
-                    flatBase:  entry.flatBase === true,
-                });
-                record.source = 'image';
-                imageCount++;
-            } catch {
-                /* fall through to procedural fallback */
-            }
-        }
-
-        if (!record && entry.builder) {
-            const voxels = entry.builder();
-            record = renderVoxels(voxels, entry.footprint);
-            record.source = 'procedural';
-            fallbackCount++;
-        }
-
-        if (record) {
-            // Pre-render a draw-ready canvas at display resolution so the
-            // per-frame `drawImage` no longer downsamples a multi-megabyte
-            // PNG every frame.
-            record.displayCanvas = buildDisplayCanvas(
-                record.canvas, record.width, record.height,
-            );
-
-            out[entry.id] = { ...meta, ...record };
-
-            // Pre-render a silhouette shadow for objects that should cast a
-            // ground shadow. Tile-like assets (terrain) and assets that bake
-            // their own shadow into the PNG opt out via the manifest.
-            if (
-                entry.kind === 'object'
-                && !meta.tileLike
-                && !meta.noShadow
-                && record.canvas
-            ) {
-                const shadow = buildShadowCanvas(record.canvas, record.width, record.height);
-                if (shadow) {
-                    out[entry.id].shadowCanvas  = shadow.canvas;
-                    out[entry.id].shadowPadding = shadow.padding;
-                    out[entry.id].shadowWidth   = shadow.width;
-                    out[entry.id].shadowHeight  = shadow.height;
-                    out[entry.id].shadowBlurred = shadow.blurred;
-                }
-                if (meta.shadowStyle === 'contact') {
-                    out[entry.id].contactPoints = buildContactPoints(
-                        record.canvas,
-                        record.width,
-                        record.height,
-                    );
-                }
-            }
-        }
-
-        onProgress((i + 1) / total, entry.name);
-        // Yield a frame periodically so the loading UI can paint. More
-        // frequent than before (every asset) to keep the bar smooth even
-        // though each step now does extra pre-render work.
-        if (i % 2 === 0) await new Promise(r => requestAnimationFrame(r));
-    }
-
-    if (fallbackCount > 0) {
-        console.info(`[assets] loaded ${imageCount} images, ${fallbackCount} procedural fallbacks.`);
-    } else {
-        console.info(`[assets] loaded ${imageCount} images (full pack).`);
-    }
-
-    _assets = out;
+    _assets = {};
     return _assets;
 }
 
+function buildProceduralAsset(entry) {
+    const meta = {
+        id: entry.id,
+        name: entry.name,
+        category: entry.category,
+        kind: entry.kind,
+        footprint: entry.footprint,
+        tileLike: entry.tileLike === true,
+        noShadow: entry.noShadow === true,
+        flatBase: entry.flatBase === true,
+        shadowStyle: entry.shadowStyle ?? 'cast',
+    };
+    let record = null;
+    if (entry.builder) {
+        const voxels = entry.builder();
+        record = renderVoxels(voxels, entry.footprint);
+        record.source = 'procedural';
+        record.displayCanvas = buildDisplayCanvas(record.canvas, record.width, record.height);
+    }
+    return record ? { ...meta, ...record } : null;
+}
+
+export async function loadAssets(onProgress = () => {}, onBatchReady = () => {}) {
+    if (_assets && Object.values(_assets).some(a => a?.source === 'image')) return _assets;
+    const out = _assets || {};
+    _assets = out;
+    const total = ASSET_MANIFEST.length;
+    let done = 0;
+
+    // Load PNGs in parallel batches so the island renders immediately and upgrades smoothly.
+    const CONCURRENCY = 8;
+    let idx = 0;
+    async function worker() {
+        while (idx < total) {
+            const entry = ASSET_MANIFEST[idx++];
+            if (out[entry.id]?.source === 'image') {
+                done++;
+                continue;
+            }
+            const meta = {
+                id: entry.id,
+                name: entry.name,
+                category: entry.category,
+                kind: entry.kind,
+                footprint: entry.footprint,
+                tileLike: entry.tileLike === true,
+                noShadow: entry.noShadow === true,
+                flatBase: entry.flatBase === true,
+                shadowStyle: entry.shadowStyle ?? 'cast',
+            };
+            let record = null;
+            if (entry.filename) {
+                try {
+                    const img = await loadImageElement(`./mykonos/assets/${entry.filename}`);
+                    record = imageToAsset(img, entry.footprint, entry.kind, {
+                        sizeScale: entry.sizeScale ?? 1,
+                        tileLike:  entry.tileLike === true,
+                        fitCell:   entry.fitCell === true,
+                        flatBase:  entry.flatBase === true,
+                    });
+                    record.source = 'image';
+                } catch {
+                    /* fall through to procedural fallback */
+                }
+            }
+            if (!record && entry.builder) {
+                const voxels = entry.builder();
+                record = renderVoxels(voxels, entry.footprint);
+                record.source = 'procedural';
+            }
+            if (record) {
+                record.displayCanvas = buildDisplayCanvas(
+                    record.canvas, record.width, record.height,
+                );
+                out[entry.id] = { ...meta, ...record };
+                if (
+                    entry.kind === 'object'
+                    && !meta.tileLike
+                    && !meta.noShadow
+                    && record.canvas
+                ) {
+                    const shadow = buildShadowCanvas(record.canvas, record.width, record.height);
+                    if (shadow) {
+                        out[entry.id].shadowCanvas  = shadow.canvas;
+                        out[entry.id].shadowPadding = shadow.padding;
+                        out[entry.id].shadowWidth   = shadow.width;
+                        out[entry.id].shadowHeight  = shadow.height;
+                        out[entry.id].shadowBlurred = shadow.blurred;
+                    }
+                    if (meta.shadowStyle === 'contact') {
+                        out[entry.id].contactPoints = buildContactPoints(
+                            record.canvas,
+                            record.width,
+                            record.height,
+                        );
+                    }
+                }
+            }
+            done++;
+            onProgress(done / total, entry.name);
+            if (done % CONCURRENCY === 0 || done === total) onBatchReady();
+        }
+    }
+
+    await Promise.all(Array.from({ length: CONCURRENCY }, () => worker()));
+    return _assets;
+}
+
+const _ENTRY_BY_ID = Object.fromEntries(ASSET_MANIFEST.map(e => [e.id, e]));
+
 export function getAsset(id) {
-    if (!_assets) throw new Error('Assets not yet loaded');
+    if (!_assets) _assets = {};
+    if (!_assets[id]) {
+        const entry = _ENTRY_BY_ID[id];
+        if (entry) {
+            const built = buildProceduralAsset(entry);
+            if (built) _assets[id] = built;
+        }
+    }
     const a = _assets[id];
     if (!a) console.warn(`Unknown asset id: ${id}`);
     return a;
 }
 
 export function allAssets() {
-    if (!_assets) throw new Error('Assets not yet loaded');
+    if (!_assets) _assets = {};
     return _assets;
 }

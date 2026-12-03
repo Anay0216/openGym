@@ -10,7 +10,7 @@ import {
   islandStats,
   trainedToday,
 } from '../lib/island.js'
-import { loadAssets } from '../voxel/assets/assetLoader.js'
+import { initAssetsImmediate, loadAssets } from '../voxel/assets/assetLoader.js'
 import { Game } from '../voxel/core/Game.js'
 import { loadUiAudio, playUiClick, setUiAudioEnabled } from '../voxel/ui/Audio.js'
 import { useUI } from '../store/useUI.js'
@@ -55,9 +55,6 @@ export default function Island() {
 
   const canvasRef = useRef(null)
   const gameRef = useRef(null)
-  const [loadPct, setLoadPct] = useState(0)
-  const [loadLabel, setLoadLabel] = useState('loading island')
-  const [ready, setReady] = useState(false)
 
   const [tool, setTool] = useState('place')
   const [category, setCategory] = useState('buildings')
@@ -90,73 +87,69 @@ export default function Island() {
 
   useEffect(() => {
     let cancelled = false
-    let game = null
-    let ro = null
+    const canvas = canvasRef.current
+    if (!canvas) return
 
-    async function boot() {
-      await loadAssets((p, label) => {
-        if (cancelled) return
-        setLoadPct(Math.round(p * 100))
-        if (label) setLoadLabel(label)
-      })
-      loadUiAudio()
-      if (cancelled) return
+    initAssetsImmediate()
+    loadUiAudio()
 
-      const canvas = canvasRef.current
-      if (!canvas) return
+    const game = new Game(canvas, {
+      update: () => {},
+      showToast: msg => toast(msg),
+      hud: { syncToggles: () => {} },
+    })
+    gameRef.current = game
+    game.setCategory('buildings')
+    game.selectAsset('house')
 
-      game = new Game(canvas, {
-        update: () => {},
-        showToast: msg => toast(msg),
-        hud: { syncToggles: () => {} },
-      })
-      gameRef.current = game
-      game.setCategory('buildings')
-      game.selectAsset('house')
-
-      game.onBeforePlace = assetId => {
-        const cost = assetCost(assetId)
-        if (balanceRef.current < cost) {
-          toast(t('Need {0} coins ({1} more). Log workouts to earn more!', String(cost), String(cost - balanceRef.current)))
-          return false
-        }
-        return true
+    game.onBeforePlace = assetId => {
+      const cost = assetCost(assetId)
+      if (balanceRef.current < cost) {
+        toast(t('Need {0} coins ({1} more). Log workouts to earn more!', String(cost), String(cost - balanceRef.current)))
+        return false
       }
-      game.onPlaced = assetId => {
-        persistIsland(assetCost(assetId))
-      }
-      game.onErased = assetId => {
-        persistIsland(assetId ? -assetCost(assetId) : 0)
-      }
-
-      const saved = useStore.getState().S.island
-      if (saved?.tileMap) {
-        game.deserialize(saved)
-      } else {
-        seedStarterIsland(game)
-        persistIsland(0)
-      }
-
-      const syncSize = () => {
-        const parent = canvas.parentElement
-        if (!parent || !game) return
-        const w = parent.clientWidth
-        const h = parent.clientHeight
-        if (w > 0 && h > 0) {
-          game.renderer.markDirty()
-        }
-      }
-      ro = new ResizeObserver(syncSize)
-      if (canvas.parentElement) ro.observe(canvas.parentElement)
-
-      setReady(true)
+      return true
+    }
+    game.onPlaced = assetId => {
+      persistIsland(assetCost(assetId))
+    }
+    game.onErased = assetId => {
+      persistIsland(assetId ? -assetCost(assetId) : 0)
     }
 
-    boot()
+    const saved = useStore.getState().S.island
+    if (saved?.tileMap) {
+      game.deserialize(saved)
+    } else {
+      seedStarterIsland(game)
+      persistIsland(0)
+    }
+
+    const syncSize = () => {
+      const parent = canvas.parentElement
+      if (!parent) return
+      const w = parent.clientWidth
+      const h = parent.clientHeight
+      if (w > 0 && h > 0) game.renderer.markDirty()
+    }
+    const ro = new ResizeObserver(syncSize)
+    if (canvas.parentElement) ro.observe(canvas.parentElement)
+
+    // Stream high-res PNG textures in the background without blocking startup.
+    loadAssets(
+      () => {},
+      () => {
+        if (cancelled || !gameRef.current) return
+        gameRef.current.renderer._terrainVersion = -1
+        gameRef.current.renderer._objectsVersion = -1
+        gameRef.current.renderer.markDirty()
+      }
+    )
+
     return () => {
       cancelled = true
-      ro?.disconnect()
-      game?.destroy()
+      ro.disconnect()
+      game.destroy()
       gameRef.current = null
     }
   }, [persistIsland])
@@ -228,15 +221,6 @@ export default function Island() {
     <div className={'island-shell sky-' + skyMode}>
       <div className="island-stage">
         <canvas ref={canvasRef} className="island-canvas" />
-        {!ready && (
-          <div className="island-loading">
-            <div className="island-loading-card">
-              <div className="island-loading-title">{t('Mykonos Sanctuary')}</div>
-              <div className="small muted">{t('Crafting {0}…', loadLabel)}</div>
-              <div className="pbar island-pbar"><i style={{ '--p': loadPct / 100 }} /></div>
-            </div>
-          </div>
-        )}
       </div>
 
       {/* Top HUD */}
