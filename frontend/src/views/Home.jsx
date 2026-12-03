@@ -37,6 +37,7 @@ import RecoveryHint from '../components/RecoveryHint.jsx'
 import { FastingLine } from '../components/SisterApps.jsx'
 import { ChallengesCard } from '../components/Challenges.jsx'
 import { IslandHomeCard } from '../components/IslandCard.jsx'
+import DailyFormCard from '../components/DailyFormCard.jsx'
 import { isOn } from '../lib/modules.js'
 import { computeReadiness } from '../lib/readiness.js'
 import { evaluateMesocycleAutopilot } from '../lib/mesocycle.js'
@@ -228,6 +229,9 @@ export default function Home() {
 
     {/* Mykonos Sanctuary: gamified isometric voxel island powered by workouts & streaks. */}
     <IslandHomeCard S={S} />
+
+    {/* Minimal Daily Form: quick check-in (sleep/energy/soreness/stress) & meals/nutrition. */}
+    <DailyFormCard S={S} />
 
     {/* Monday: Your week; the 1st: Your month (lib/recap.js). Off in Settings → Look & Home. */}
     <RecapHomeCard S={S} />
