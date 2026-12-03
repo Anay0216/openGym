@@ -305,25 +305,29 @@ export default function Island() {
 
       {/* Top HUD */}
       <div className="island-hud-top">
-        <div className="row" style={{ gap: 8 }}>
-          <button type="button" className="island-pill-btn" onClick={() => nav('/home')} aria-label={t('Back')}>
-            <Icon name="chevronLeft" />
-          </button>
-          <div className="island-pill">
-            <Icon name="crown" />
-            <span>Lv.{stats.level} · {t(stats.title)}</span>
+        <div className="island-hud-row">
+          <div className="row" style={{ gap: 6, minWidth: 0 }}>
+            <button type="button" className="island-pill-btn" onClick={() => nav('/home')} aria-label={t('Back')}>
+              <Icon name="chevronLeft" />
+            </button>
+            <div className="island-pill island-rank-pill">
+              <Icon name="crown" />
+              <span>Lv.{stats.level} · {t(stats.title)}</span>
+            </div>
+          </div>
+          <div className="row" style={{ gap: 6, flexShrink: 0 }}>
+            <button type="button" className={'island-pill island-raid-btn' + (claimableRaids > 0 ? ' ready' : '')} onClick={() => { setShowRaids(v => !v); setShowBreakdown(false) }} aria-label={t('Boss Raids')}>
+              <Icon name="trophy" />
+              <span>{raids.filter(r => r.defeated).length}/3</span>
+            </button>
+            <button type="button" className="island-pill island-coin-btn" onClick={() => { setShowBreakdown(v => !v); setShowRaids(false) }}>
+              <Icon name="starFill" />
+              <span>{coins.balance}</span>
+            </button>
           </div>
         </div>
 
-        <div className="row" style={{ gap: 6 }}>
-          <button type="button" className={'island-pill island-raid-btn' + (claimableRaids > 0 ? ' ready' : '')} onClick={() => { setShowRaids(v => !v); setShowBreakdown(false) }} aria-label={t('Boss Raids')}>
-            <Icon name="trophy" />
-            <span>{raids.filter(r => r.defeated).length}/3</span>
-          </button>
-          <button type="button" className="island-pill island-coin-btn" onClick={() => { setShowBreakdown(v => !v); setShowRaids(false) }}>
-            <Icon name="starFill" />
-            <span>{coins.balance}</span>
-          </button>
+        <div className="island-hud-actions">
           <button type="button" className="island-pill-btn" onClick={cycleSky} aria-label={t('Sky mode')}>
             <Icon name={skyMode === 'night' ? 'moon' : 'sparkles'} />
           </button>
