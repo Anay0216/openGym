@@ -45,4 +45,20 @@ describe('meal-log', () => {
     map = removeMealItem(map, '2026-12-03', 'm1')
     expect(mealsOf({ mealLog: map }, '2026-12-03')).toHaveLength(1)
   })
+
+  it('finds Indian meals, daal bhat, and bhajis offline with relevance ranking', () => {
+    const db = searchOfflineFoods('daal bhat')
+    expect(db[0].name).toContain('Daal Bhat')
+    expect(db[0].kcal).toBeGreaterThan(0)
+
+    const bhindi = searchOfflineFoods('bhindi bhaji')
+    expect(bhindi[0].name).toContain('Bhindi')
+
+    const paneer = searchOfflineFoods('200g palak paneer')
+    expect(paneer[0].name).toBe('Palak Paneer')
+    expect(paneer[0].grams).toBe(200)
+
+    const poha = searchOfflineFoods('poha')
+    expect(poha[0].name).toContain('Poha')
+  })
 })

@@ -3,10 +3,12 @@
 // with an instant offline fallback for common whole foods, scales by grams/count,
 // stores items in S.mealLog (stamped per day), and rolls up macros into S.dayHabits.
 
+import { INDIAN_FOODS } from './indian-foods.js'
+
 export const MEAL_TYPES = Object.freeze(['breakfast', 'lunch', 'dinner', 'snack'])
 
 // Per-100g baseline nutrition for instant offline / fallback matching.
-const OFFLINE_FOODS = [
+const BASE_FOODS = [
   { name: 'Chicken breast (cooked)', kcal: 165, proteinG: 31, carbsG: 0, fatG: 3.6, fibreG: 0, defaultG: 150 },
   { name: 'Boiled egg', kcal: 155, proteinG: 13, carbsG: 1.1, fatG: 11, fibreG: 0, defaultG: 100 },
   { name: 'Egg (whole)', kcal: 143, proteinG: 12.6, carbsG: 0.7, fatG: 9.5, fibreG: 0, defaultG: 100 },
@@ -28,6 +30,8 @@ const OFFLINE_FOODS = [
   { name: 'Potato (boiled)', kcal: 87, proteinG: 1.9, carbsG: 20.1, fatG: 0.1, fibreG: 1.8, defaultG: 150 },
   { name: 'Pasta (cooked)', kcal: 131, proteinG: 5, carbsG: 25, fatG: 1.1, fibreG: 1.8, defaultG: 180 },
 ]
+
+const OFFLINE_FOODS = [...INDIAN_FOODS, ...BASE_FOODS]
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const r1 = v => Math.round((Number(v) || 0) * 10) / 10
@@ -62,15 +66,23 @@ function scaleFood(basePer100, grams) {
   }
 }
 
-export function searchOfflineFoods(query, limit = 5) {
+export function searchOfflineFoods(query, limit = 8) {
   const { cleanQuery, grams, count } = parseQueryQuantity(query)
   const q = cleanQuery.toLowerCase()
   if (!q) return []
   const tokens = q.split(/\s+/).filter(Boolean)
-  const matches = OFFLINE_FOODS
-    .filter(f => tokens.some(tok => f.name.toLowerCase().includes(tok)))
-    .slice(0, limit)
-  return matches.map(f => {
+  const scored = []
+  for (const f of OFFLINE_FOODS) {
+    const hay = `${f.name} ${f.aliases || ''}`.toLowerCase()
+    const hits = tokens.filter(tok => hay.includes(tok)).length
+    if (!hits) continue
+    const exactPhrase = hay.includes(q) ? 10 : 0
+    const allTokens = hits === tokens.length ? 5 : 0
+    const score = exactPhrase + allTokens + hits
+    scored.push({ f, score })
+  }
+  scored.sort((a, b) => b.score - a.score)
+  return scored.slice(0, limit).map(({ f }) => {
     const g = grams != null ? grams : count != null ? count * (f.defaultG / 2) : f.defaultG
     return { ...scaleFood(f, g), source: 'builtin' }
   })
@@ -79,10 +91,10 @@ export function searchOfflineFoods(query, limit = 5) {
 /**
  * Search Open Food Facts online for food macros, falling back/supplementing with offline foods.
  */
-export async function searchFoodOnline(query, { fetchImpl = globalThis.fetch, limit = 6 } = {}) {
+export async function searchFoodOnline(query, { fetchImpl = globalThis.fetch, limit = 8 } = {}) {
   const { cleanQuery, grams, count } = parseQueryQuantity(query)
   if (!cleanQuery) return []
-  const offline = searchOfflineFoods(query, 3)
+  const offline = searchOfflineFoods(query, 5)
 
   if (typeof fetchImpl !== 'function') return offline
   try {
