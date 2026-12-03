@@ -267,6 +267,7 @@ export default function Island() {
             <span>{t('Completed sets ({0} × 2)', String(coins.sets))}</span><span>+{coins.setCoins}</span>
             <span>{t('Streak ({0} wk × 15)', String(coins.streakWeeks))}</span><span>+{coins.streakCoins}</span>
             <span>{t('Challenges ({0} × 25)', String(coins.challengesDone))}</span><span>+{coins.challengeCoins}</span>
+            <span>{t('Meal days ({0} × 5)', String(coins.mealDays))}</span><span>+{coins.mealCoins}</span>
             <span className="muted">{t('Spent on island (100% refundable)')}</span><span className="muted">−{coins.spent}</span>
             <strong>{t('Available balance')}</strong><strong>{coins.balance}</strong>
           </div>

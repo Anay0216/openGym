@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   COINS_PER_CHALLENGE,
+  COINS_PER_MEAL_DAY,
   COINS_PER_SET,
   COINS_PER_STREAK_WEEK,
   COINS_PER_WORKOUT,
@@ -29,6 +30,9 @@ describe('Mykonos Sanctuary gamification economy', () => {
       challenges: {
         '2026-12': { picked: ['a', 'b'], done: ['a'] },
       },
+      mealLog: {
+        '2026-12-02': { items: [{ name: 'Chicken breast', kcal: 330 }] },
+      },
       island: { spent: 40 },
     }
     const b = computeCoinBreakdown(S, '2026-12-02')
@@ -38,8 +42,10 @@ describe('Mykonos Sanctuary gamification economy', () => {
     expect(b.sets).toBe(3)
     expect(b.setCoins).toBe(3 * COINS_PER_SET)
     expect(b.challengeCoins).toBe(COINS_PER_CHALLENGE)
+    expect(b.mealDays).toBe(1)
+    expect(b.mealCoins).toBe(COINS_PER_MEAL_DAY)
     expect(b.totalEarned).toBe(
-      STARTER_COINS + COINS_PER_WORKOUT + 3 * COINS_PER_SET + b.streakWeeks * COINS_PER_STREAK_WEEK + COINS_PER_CHALLENGE
+      STARTER_COINS + COINS_PER_WORKOUT + 3 * COINS_PER_SET + b.streakWeeks * COINS_PER_STREAK_WEEK + COINS_PER_CHALLENGE + COINS_PER_MEAL_DAY
     )
     expect(b.balance).toBe(b.totalEarned - 40)
     expect(trainedToday(S, '2026-12-02')).toBe(true)

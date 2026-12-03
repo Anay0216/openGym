@@ -8,6 +8,7 @@ export const COINS_PER_WORKOUT = 25
 export const COINS_PER_SET = 2
 export const COINS_PER_STREAK_WEEK = 15
 export const COINS_PER_CHALLENGE = 25
+export const COINS_PER_MEAL_DAY = 5
 
 const CATEGORY_DEFAULT_COST = {
   terrain: 5,
@@ -114,6 +115,16 @@ export function countCompletedChallenges(challenges) {
   return done
 }
 
+/** Count days with at least one logged meal in S.mealLog. */
+export function countMealDays(mealLog) {
+  if (!mealLog || typeof mealLog !== 'object') return 0
+  let days = 0
+  for (const day of Object.values(mealLog)) {
+    if (Array.isArray(day?.items) && day.items.length > 0) days++
+  }
+  return days
+}
+
 /**
  * Compute total lifetime coins earned from training in openGym.
  * Breakdown is returned alongside the total for transparent UI display.
@@ -127,7 +138,9 @@ export function computeCoinBreakdown(S, today = todayISO()) {
   const streakCoins = (streak?.current || 0) * COINS_PER_STREAK_WEEK
   const challengesDone = countCompletedChallenges(S?.challenges)
   const challengeCoins = challengesDone * COINS_PER_CHALLENGE
-  const totalEarned = STARTER_COINS + workoutCoins + setCoins + streakCoins + challengeCoins
+  const mealDays = countMealDays(S?.mealLog)
+  const mealCoins = mealDays * COINS_PER_MEAL_DAY
+  const totalEarned = STARTER_COINS + workoutCoins + setCoins + streakCoins + challengeCoins + mealCoins
   const spent = Math.max(0, Number(S?.island?.spent) || 0)
   const balance = Math.max(0, totalEarned - spent)
   return {
@@ -140,6 +153,8 @@ export function computeCoinBreakdown(S, today = todayISO()) {
     streakCoins,
     challengesDone,
     challengeCoins,
+    mealDays,
+    mealCoins,
     totalEarned,
     spent,
     balance,
