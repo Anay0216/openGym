@@ -140,7 +140,9 @@ export function computeCoinBreakdown(S, today = todayISO()) {
   const challengeCoins = challengesDone * COINS_PER_CHALLENGE
   const mealDays = countMealDays(S?.mealLog)
   const mealCoins = mealDays * COINS_PER_MEAL_DAY
-  const totalEarned = STARTER_COINS + workoutCoins + setCoins + streakCoins + challengeCoins + mealCoins
+  const claimedBosses = S?.island?.claimedBosses && typeof S.island.claimedBosses === 'object' ? S.island.claimedBosses : {}
+  const bossCoins = Object.values(claimedBosses).reduce((sum, v) => sum + (Number(v) || 0), 0)
+  const totalEarned = STARTER_COINS + workoutCoins + setCoins + streakCoins + challengeCoins + mealCoins + bossCoins
   const spent = Math.max(0, Number(S?.island?.spent) || 0)
   const balance = Math.max(0, totalEarned - spent)
   return {
@@ -155,6 +157,7 @@ export function computeCoinBreakdown(S, today = todayISO()) {
     challengeCoins,
     mealDays,
     mealCoins,
+    bossCoins,
     totalEarned,
     spent,
     balance,

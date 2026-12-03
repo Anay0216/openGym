@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest'
 import {
   searchOfflineFoods,
   searchFoodOnline,
+  lookupFoodByBarcode,
   withMealItem,
   removeMealItem,
   mealsOf,
@@ -60,5 +61,28 @@ describe('meal-log', () => {
 
     const poha = searchOfflineFoods('poha')
     expect(poha[0].name).toContain('Poha')
+  })
+
+  it('looks up packaged Indian snacks by barcode offline and online', async () => {
+    const offline = await lookupFoodByBarcode('8901262150125', { fetchImpl: null })
+    expect(offline[0].name).toContain('Amul Malai Paneer')
+    expect(offline[0].source).toBe('builtin-barcode')
+
+    const online = await lookupFoodByBarcode('8901234567890', {
+      fetchImpl: async () => ({
+        ok: true,
+        json: async () => ({
+          product: {
+            product_name: 'Masala Oats',
+            brands: 'Saffola',
+            serving_quantity: 40,
+            nutriments: { 'energy-kcal_100g': 370, proteins_100g: 10, carbohydrates_100g: 65, fat_100g: 7 },
+          },
+        }),
+      }),
+    })
+    expect(online[0].source).toBe('openfoodfacts-barcode')
+    expect(online[0].name).toContain('Saffola Masala Oats')
+    expect(online[0].grams).toBe(40)
   })
 })

@@ -4725,6 +4725,13 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .island-item-name{font-size:11px;line-height:1.15;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%}
 .island-item-cost{font-size:11px;font-weight:700;padding:1px 6px;border-radius:999px;background:var(--surface-3);color:var(--label-2)}
 .island-item-cost.ok{color:var(--gold-ink)}
+.island-raid-btn{cursor:pointer}
+.island-raid-btn.ready{background:var(--acc);color:var(--on-acc);border-color:transparent}
+.island-raids{display:flex;flex-direction:column;gap:10px}
+.island-raid-row{padding:8px 10px;border-radius:12px;background:var(--surface-2);border:1px solid var(--sep)}
+.island-raid-row.defeated{border-color:var(--acc)}
+.island-burst{position:fixed;top:38%;left:50%;transform:translate(-50%,-50%);padding:10px 20px;border-radius:999px;background:var(--acc);color:var(--on-acc);font-size:1.5rem;font-weight:800;z-index:25;pointer-events:none;box-shadow:0 10px 28px rgba(0,0,0,.35);animation:islandPop 1.4s ease forwards}
+@keyframes islandPop{0%{opacity:0;transform:translate(-50%,-20%) scale(.7)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}100%{opacity:0;transform:translate(-50%,-120%) scale(1)}}
 
 /* ----------------------------------------------------- Step & Burn Tracker -- */
 .step-pbar{height:7px;margin:10px 0}

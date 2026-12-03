@@ -10,6 +10,8 @@ import {
   islandStats,
   trainedToday,
 } from '../lib/island.js'
+import { evaluateBossRaids } from '../lib/boss-raids.js'
+import { fmtNum } from '../lib/format.js'
 import { initAssetsImmediate, loadAssets } from '../voxel/assets/assetLoader.js'
 import { Game } from '../voxel/core/Game.js'
 import { loadUiAudio, playUiClick, setUiAudioEnabled } from '../voxel/ui/Audio.js'
@@ -63,9 +65,13 @@ export default function Island() {
   const [soundOn, setSoundOn] = useState(true)
   const [skyMode, setSkyMode] = useState(() => (trainedToday(S) ? 'sunset' : 'day'))
   const [showBreakdown, setShowBreakdown] = useState(false)
+  const [showRaids, setShowRaids] = useState(false)
+  const [coinBurst, setCoinBurst] = useState(null)
 
   const coins = useMemo(() => computeCoinBreakdown(S), [S])
   const stats = useMemo(() => islandStats(S.island), [S.island])
+  const raids = useMemo(() => evaluateBossRaids(S), [S])
+  const claimableRaids = raids.filter(r => r.defeated && !r.claimed).length
   const balanceRef = useRef(coins.balance)
   balanceRef.current = coins.balance
 
@@ -75,10 +81,12 @@ export default function Island() {
     const serialized = g.serialize()
     update(s => {
       const prevSpent = Math.max(0, Number(s.island?.spent) || 0)
+      const prevClaimed = s.island?.claimedBosses && typeof s.island.claimedBosses === 'object' ? s.island.claimedBosses : undefined
       s.island = {
         version: 1,
         tileMap: serialized.tileMap,
         spent: Math.max(0, prevSpent + deltaSpent),
+        ...(prevClaimed ? { claimedBosses: prevClaimed } : {}),
         starterSeeded: true,
         updatedAt: Date.now(),
       }
@@ -166,6 +174,66 @@ export default function Island() {
     }
   }, [persistIsland])
 
+  useEffect(() => {
+    const g = gameRef.current
+    if (!g) return
+    g.renderer.skyMode = skyMode
+    g.renderer.streakActive = coins.streakWeeks > 0
+    g.renderer.markDirty()
+  }, [skyMode, coins.streakWeeks])
+
+  const claimRaid = boss => {
+    if (!boss.defeated || boss.claimed) return
+    playUiClick()
+    update(s => {
+      const prev = s.island && typeof s.island === 'object' ? s.island : { version: 1, spent: 0 }
+      s.island = {
+        ...prev,
+        claimedBosses: { ...(prev.claimedBosses || {}), [boss.claimKey]: boss.rewardCoins },
+        updatedAt: Date.now(),
+      }
+    })
+    setCoinBurst(`+${boss.rewardCoins}`)
+    setTimeout(() => setCoinBurst(null), 1500)
+    toast(t('{0} defeated! +{1} Sanctuary Coins', t(boss.name), String(boss.rewardCoins)))
+  }
+
+  const sharePostcard = async () => {
+    const src = canvasRef.current
+    if (!src) return
+    playUiClick()
+    try {
+      const out = document.createElement('canvas')
+      out.width = src.width || 1080
+      out.height = src.height || 1080
+      const ctx = out.getContext('2d')
+      ctx.fillStyle = skyMode === 'night' ? '#0f172a' : skyMode === 'sunset' ? '#f5c396' : '#dce7f2'
+      ctx.fillRect(0, 0, out.width, out.height)
+      ctx.drawImage(src, 0, 0, out.width, out.height)
+      const barH = Math.round(out.height * 0.11)
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.82)'
+      ctx.fillRect(0, out.height - barH, out.width, barH)
+      ctx.fillStyle = '#f8fafc'
+      ctx.font = `700 ${Math.max(18, Math.round(barH * 0.34))}px system-ui, sans-serif`
+      ctx.fillText(`openGym · Lv.${stats.level} ${stats.title}`, 24, out.height - barH * 0.52)
+      ctx.fillStyle = '#facc15'
+      ctx.font = `600 ${Math.max(14, Math.round(barH * 0.26))}px system-ui, sans-serif`
+      ctx.fillText(`${coins.balance} coins · ${coins.streakWeeks}w streak · ${raids.filter(r => r.defeated).length}/3 raids`, 24, out.height - barH * 0.18)
+      const blob = await new Promise(res => out.toBlob(res, 'image/png'))
+      if (blob && navigator.share) {
+        const file = new File([blob], 'mykonos-sanctuary.png', { type: 'image/png' })
+        await navigator.share({ title: 'Mykonos Sanctuary', files: [file] })
+      } else if (blob) {
+        const a = document.createElement('a')
+        a.href = URL.createObjectURL(blob)
+        a.download = 'mykonos-sanctuary.png'
+        a.click()
+      }
+    } catch {
+      toast(t('Postcard ready'))
+    }
+  }
+
   const pickTool = next => {
     playUiClick()
     setTool(next)
@@ -248,7 +316,11 @@ export default function Island() {
         </div>
 
         <div className="row" style={{ gap: 6 }}>
-          <button type="button" className="island-pill island-coin-btn" onClick={() => setShowBreakdown(v => !v)}>
+          <button type="button" className={'island-pill island-raid-btn' + (claimableRaids > 0 ? ' ready' : '')} onClick={() => { setShowRaids(v => !v); setShowBreakdown(false) }} aria-label={t('Boss Raids')}>
+            <Icon name="trophy" />
+            <span>{raids.filter(r => r.defeated).length}/3</span>
+          </button>
+          <button type="button" className="island-pill island-coin-btn" onClick={() => { setShowBreakdown(v => !v); setShowRaids(false) }}>
             <Icon name="starFill" />
             <span>{coins.balance}</span>
           </button>
@@ -258,11 +330,46 @@ export default function Island() {
           <button type="button" className={'island-pill-btn' + (showGrid ? ' on' : '')} onClick={toggleGrid} aria-label={t('Grid')}>
             <Icon name="grid" />
           </button>
+          <button type="button" className="island-pill-btn" onClick={sharePostcard} aria-label={t('Share island')}>
+            <Icon name="share" />
+          </button>
           <button type="button" className={'island-pill-btn' + (soundOn ? ' on' : '')} onClick={toggleSound} aria-label={t('Sound')}>
             <Icon name="bell" />
           </button>
         </div>
       </div>
+
+      {coinBurst && <div className="island-burst" aria-live="polite">{coinBurst}</div>}
+
+      {/* Weekly Boss Raids Popover */}
+      {showRaids && (
+        <div className="island-breakdown card">
+          <div className="row between" style={{ marginBottom: 8 }}>
+            <strong>{t('Weekly Boss Raids')}</strong>
+            <button type="button" className="iconbtn" onClick={() => setShowRaids(false)} aria-label={t('Close')}>
+              <Icon name="xmark" />
+            </button>
+          </div>
+          <div className="island-raids">
+            {raids.map(b => (
+              <div className={'island-raid-row' + (b.defeated ? ' defeated' : '')} key={b.id}>
+                <div className="row between">
+                  <strong>{t(b.name)}</strong>
+                  <span className="small muted">{fmtNum(b.progress)} / {fmtNum(b.target)} {b.unit}</span>
+                </div>
+                <div className="small muted">{t(b.subtitle)}</div>
+                <div className="pbar island-pbar"><i style={{ '--p': b.pct }} /></div>
+                <div className="row between" style={{ marginTop: 4 }}>
+                  <span className="small" style={{ color: 'var(--gold-ink)', fontWeight: 600 }}>+{b.rewardCoins} {t('coins')}</span>
+                  {b.claimed ? <span className="small muted">{t('Claimed')}</span>
+                    : b.defeated ? <button type="button" className="btn sm primary" onClick={() => claimRaid(b)}>{t('Claim')}</button>
+                    : <span className="small muted">{Math.round(b.pct * 100)}%</span>}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Coin Breakdown Popover */}
       {showBreakdown && (
@@ -280,6 +387,7 @@ export default function Island() {
             <span>{t('Streak ({0} wk × 15)', String(coins.streakWeeks))}</span><span>+{coins.streakCoins}</span>
             <span>{t('Challenges ({0} × 25)', String(coins.challengesDone))}</span><span>+{coins.challengeCoins}</span>
             <span>{t('Meal days ({0} × 5)', String(coins.mealDays))}</span><span>+{coins.mealCoins}</span>
+            <span>{t('Boss raids claimed')}</span><span>+{coins.bossCoins}</span>
             <span className="muted">{t('Spent on island (100% refundable)')}</span><span className="muted">−{coins.spent}</span>
             <strong>{t('Available balance')}</strong><strong>{coins.balance}</strong>
           </div>

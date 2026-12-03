@@ -87,6 +87,10 @@ export class Renderer {
         this.showGrid = false;
         this.ambientOcclusion = true;
         this.showBorders = true;
+        this.ambientLife = true;
+        this.skyMode = 'day';
+        this.streakActive = false;
+        this._lastAmbientAt = 0;
 
         // Hover state set by the input manager
         this.hoverCell = null;       // { gx, gy }
@@ -257,8 +261,11 @@ export class Renderer {
         // start window. Otherwise the dirty flag would settle to false
         // and the staggered reveal would freeze before it began.
         const animsPending = this._anims.size > 0;
-        if (!this._dirty && !animsPending) return;
+        const now = performance.now();
+        const ambientDue = this.ambientLife && (now - this._lastAmbientAt >= 33);
+        if (!this._dirty && !animsPending && !ambientDue) return;
         this._dirty = false;
+        if (ambientDue) this._lastAmbientAt = now;
 
         const ctx = this.ctx;
         const { w, h } = this.cssSize();
@@ -290,13 +297,147 @@ export class Renderer {
         if (this._objectsCanvas)  ctx.drawImage(this._objectsCanvas,  wb.x, wb.y, wb.w, wb.h);
 
         // 3. Live overlays: actively-animating objects/tiles + hover +
-        //    preview ghost. Sorted together so depth is sane.
+        //    preview ghost + animated Aegean sea, sailboats, lanterns & fireflies.
         this._drawLiveOverlay();
+        if (this.ambientLife) this._drawAmbientWorld(now);
 
         ctx.restore();
 
+        if (this.ambientLife) this._drawAmbientSky(w, h, now);
+
         // 4. Top-of-frame vignette (applied in screen space).
         ctx.drawImage(this._chromeCanvas.top, 0, 0, w, h);
+    }
+
+    _drawAmbientWorld(now) {
+        const ctx = this.ctx;
+        const tm = this.tileMap;
+        const t = now * 0.001;
+        let boatCell = null;
+
+        // Water ripples & sparkles + sailboat anchor
+        for (let gy = 0; gy < tm.height; gy++) {
+            for (let gx = 0; gx < tm.width; gx++) {
+                if (tm.getTerrain(gx, gy) !== 'water') continue;
+                if (!boatCell && gy >= tm.height - 3) boatCell = { gx, gy };
+                const p = cellToScreen(gx, gy);
+                const phase = t * 1.8 + gx * 0.9 + gy * 1.3;
+                const shimmer = 0.5 + 0.5 * Math.sin(phase);
+                if (shimmer > 0.35) {
+                    ctx.save();
+                    ctx.strokeStyle = `rgba(255,255,255,${(0.14 + shimmer * 0.22).toFixed(2)})`;
+                    ctx.lineWidth = 1.2;
+                    ctx.beginPath();
+                    const ox = Math.sin(phase * 0.7) * 6;
+                    ctx.moveTo(p.x - 7 + ox, p.y + TH * 0.48);
+                    ctx.lineTo(p.x + 7 + ox, p.y + TH * 0.48);
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+        }
+
+        // Bobbing Mykonos sailboat on the water
+        if (boatCell) {
+            const p = cellToScreen(boatCell.gx + 0.2, boatCell.gy);
+            const bob = Math.sin(t * 2.1) * 2.2;
+            const tilt = Math.sin(t * 1.4) * 0.06;
+            ctx.save();
+            ctx.translate(p.x, p.y + TH * 0.42 + bob);
+            ctx.rotate(tilt);
+            // Hull
+            ctx.fillStyle = '#f8fafc';
+            ctx.beginPath();
+            ctx.moveTo(-10, 0);
+            ctx.lineTo(10, 0);
+            ctx.lineTo(6, 5);
+            ctx.lineTo(-6, 5);
+            ctx.closePath();
+            ctx.fill();
+            ctx.fillStyle = '#2563eb';
+            ctx.fillRect(-7, 1, 14, 1.5);
+            // Sail
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.moveTo(0, -16);
+            ctx.lineTo(8, -2);
+            ctx.lineTo(0, -2);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // Lantern warm halos, fireflies (sunset/night), and streak aura
+        const nightOrSunset = this.skyMode === 'night' || this.skyMode === 'sunset';
+        for (const o of tm.objects) {
+            if (!o) continue;
+            const isLantern = o.assetId === 'lantern_post' || o.assetId === 'stone_lantern' || o.assetId === 'hanging_lantern';
+            const isHero = o.assetId === 'windmill' || o.assetId === 'villa' || o.assetId === 'main_chapel';
+            if (isLantern && nightOrSunset) {
+                const p = cellToScreen(o.gx, o.gy);
+                const pulse = 0.85 + 0.15 * Math.sin(t * 3.2 + o.id);
+                const r = 28 * pulse;
+                const grad = ctx.createRadialGradient(p.x, p.y - 8, 2, p.x, p.y - 8, r);
+                grad.addColorStop(0, 'rgba(255, 214, 102, 0.45)');
+                grad.addColorStop(1, 'rgba(255, 180, 60, 0)');
+                ctx.fillStyle = grad;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y - 8, r, 0, Math.PI * 2);
+                ctx.fill();
+            } else if (isHero && this.streakActive) {
+                const p = cellToScreen(o.gx + 1, o.gy + 1);
+                const spark = 0.4 + 0.6 * Math.abs(Math.sin(t * 2.0 + o.id));
+                ctx.fillStyle = `rgba(250, 204, 21, ${(0.35 * spark).toFixed(2)})`;
+                ctx.beginPath();
+                ctx.arc(p.x + Math.cos(t * 1.7 + o.id) * 14, p.y - 34 + Math.sin(t * 2.3) * 6, 2.4, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        if (nightOrSunset) {
+            for (let i = 0; i < 10; i++) {
+                const fx = (i * 3.7) % tm.width;
+                const fy = (i * 5.3) % tm.height;
+                const p = cellToScreen(fx, fy);
+                const ox = Math.sin(t * 1.1 + i * 2.1) * 16;
+                const oy = Math.cos(t * 1.4 + i * 1.7) * 10 - 14;
+                const alpha = 0.35 + 0.55 * Math.abs(Math.sin(t * 2.4 + i));
+                ctx.fillStyle = `rgba(253, 224, 71, ${alpha.toFixed(2)})`;
+                ctx.beginPath();
+                ctx.arc(p.x + ox, p.y + oy, 1.8, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+    }
+
+    _drawAmbientSky(w, h, now) {
+        const ctx = this.ctx;
+        const t = now * 0.001;
+        // Drifting clouds
+        ctx.save();
+        ctx.fillStyle = this.skyMode === 'night' ? 'rgba(148,163,184,0.08)' : 'rgba(255,255,255,0.34)';
+        for (let i = 0; i < 3; i++) {
+            const cx = ((t * (12 + i * 5) + i * w * 0.38) % (w + 160)) - 80;
+            const cy = 68 + i * 38;
+            ctx.beginPath();
+            ctx.ellipse(cx, cy, 38 + i * 8, 13, 0, 0, Math.PI * 2);
+            ctx.ellipse(cx + 22, cy - 6, 24, 11, 0, 0, Math.PI * 2);
+            ctx.fill();
+        }
+        // Soaring seagulls
+        ctx.strokeStyle = this.skyMode === 'night' ? 'rgba(226,232,240,0.35)' : 'rgba(51,65,85,0.45)';
+        ctx.lineWidth = 1.4;
+        for (let i = 0; i < 3; i++) {
+            const bx = ((t * (22 + i * 6) + i * w * 0.31) % (w + 100)) - 50;
+            const by = 92 + i * 26 + Math.sin(t * 2.5 + i) * 6;
+            const flap = Math.sin(t * 7 + i * 2) * 3;
+            ctx.beginPath();
+            ctx.moveTo(bx - 6, by + flap);
+            ctx.quadraticCurveTo(bx - 2, by - 3, bx, by);
+            ctx.quadraticCurveTo(bx + 2, by - 3, bx + 6, by + flap);
+            ctx.stroke();
+        }
+        ctx.restore();
     }
 
     _applyCamera() {

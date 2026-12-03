@@ -239,3 +239,25 @@ export const INDIAN_FOODS = [
   { name: 'Ukadiche Modak', aliases: 'steamed modak', kcal: 225, proteinG: 2.8, carbsG: 40.0, fatG: 6.2, fibreG: 2.2, defaultG: 70 },
   { name: 'Shrikhand / Aamrakhand', aliases: 'kesar shrikhand', kcal: 235, proteinG: 5.2, carbsG: 34.0, fatG: 8.8, fibreG: 0, defaultG: 100 },
 ]
+
+// Popular packaged Indian snacks, dairy, and fitness staples (searchable & barcode-indexed).
+export const PACKAGED_INDIAN_SNACKS = [
+  { barcode: '8901262010016', name: 'Amul Taaza Toned Milk', aliases: 'amul milk', kcal: 58, proteinG: 3.0, carbsG: 4.8, fatG: 3.0, fibreG: 0, defaultG: 250 },
+  { barcode: '8901262150125', name: 'Amul Malai Paneer', aliases: 'amul paneer', kcal: 292, proteinG: 18.0, carbsG: 3.5, fatG: 23.0, fibreG: 0, defaultG: 100 },
+  { barcode: '8901262070010', name: 'Amul Masti Dahi (Curd)', aliases: 'amul curd dahi', kcal: 62, proteinG: 3.5, carbsG: 4.6, fatG: 3.2, fibreG: 0, defaultG: 150 },
+  { barcode: '8901262010023', name: 'Amul Gold Full Cream Milk', aliases: 'amul gold milk', kcal: 88, proteinG: 3.2, carbsG: 4.9, fatG: 6.0, fibreG: 0, defaultG: 250 },
+  { barcode: '8901262050012', name: 'Amul Butter', aliases: 'salted butter', kcal: 717, proteinG: 0.5, carbsG: 0, fatG: 81.0, fibreG: 0, defaultG: 10 },
+  { barcode: '8904063200013', name: 'Haldiram Aloo Bhujia', aliases: 'haldirams bhujia namkeen', kcal: 565, proteinG: 9.0, carbsG: 46.0, fatG: 38.0, fibreG: 4.0, defaultG: 35 },
+  { barcode: '8904063200129', name: 'Haldiram Moong Dal', aliases: 'haldirams mung dal namkeen', kcal: 485, proteinG: 19.5, carbsG: 50.0, fatG: 23.0, fibreG: 5.5, defaultG: 35 },
+  { barcode: '8901491101837', name: 'Lay’s India’s Magic Masala', aliases: 'lays chips', kcal: 536, proteinG: 6.8, carbsG: 52.0, fatG: 33.5, fibreG: 4.2, defaultG: 30 },
+  { barcode: '8901491101813', name: 'Kurkure Masala Munch', aliases: 'kurkure snack', kcal: 545, proteinG: 6.2, carbsG: 56.0, fatG: 32.5, fibreG: 2.5, defaultG: 35 },
+  { barcode: '8901058847352', name: 'Maggi 2-Minute Masala Noodles', aliases: 'maggi noodles', kcal: 405, proteinG: 8.2, carbsG: 61.5, fatG: 14.0, fibreG: 3.5, defaultG: 70 },
+  { barcode: '8901063010017', name: 'Britannia 100% Whole Wheat Bread', aliases: 'brown bread', kcal: 245, proteinG: 8.8, carbsG: 47.0, fatG: 2.2, fibreG: 5.2, defaultG: 60 },
+  { barcode: '8901719110016', name: 'Parle-G Gold Biscuits', aliases: 'parle g biscuit', kcal: 454, proteinG: 6.5, carbsG: 76.5, fatG: 13.5, fibreG: 1.8, defaultG: 35 },
+  { barcode: '8908005471019', name: 'Epigamia Greek Yogurt (Natural)', aliases: 'epigamia yogurt', kcal: 72, proteinG: 8.0, carbsG: 4.5, fatG: 2.4, fibreG: 0, defaultG: 90 },
+  { barcode: '8906090260012', name: 'Pintola All Natural Peanut Butter', aliases: 'pintola peanut butter', kcal: 625, proteinG: 30.0, carbsG: 16.0, fatG: 50.0, fibreG: 8.0, defaultG: 32 },
+  { barcode: '8906067020014', name: 'MuscleBlaze Biozyme Performance Whey', aliases: 'mb whey protein', kcal: 388, proteinG: 76.0, carbsG: 9.0, fatG: 5.5, fibreG: 0, defaultG: 33 },
+  { barcode: '8906097360012', name: 'Yoga Bar 20g Protein Bar', aliases: 'yogabar protein bar', kcal: 365, proteinG: 33.3, carbsG: 31.0, fatG: 12.0, fibreG: 8.0, defaultG: 60 },
+  { barcode: '8901484010018', name: 'Saffola Masala Oats', aliases: 'saffola oats', kcal: 368, proteinG: 10.5, carbsG: 65.0, fatG: 7.2, fibreG: 9.0, defaultG: 40 },
+  { barcode: '8901207036019', name: 'MTR 3 Minute Poha', aliases: 'mtr poha', kcal: 382, proteinG: 7.2, carbsG: 72.0, fatG: 6.8, fibreG: 3.5, defaultG: 60 },
+]

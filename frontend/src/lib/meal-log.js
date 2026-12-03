@@ -3,7 +3,7 @@
 // with an instant offline fallback for common whole foods, scales by grams/count,
 // stores items in S.mealLog (stamped per day), and rolls up macros into S.dayHabits.
 
-import { INDIAN_FOODS } from './indian-foods.js'
+import { INDIAN_FOODS, PACKAGED_INDIAN_SNACKS } from './indian-foods.js'
 
 export const MEAL_TYPES = Object.freeze(['breakfast', 'lunch', 'dinner', 'snack'])
 
@@ -31,7 +31,7 @@ const BASE_FOODS = [
   { name: 'Pasta (cooked)', kcal: 131, proteinG: 5, carbsG: 25, fatG: 1.1, fibreG: 1.8, defaultG: 180 },
 ]
 
-const OFFLINE_FOODS = [...INDIAN_FOODS, ...BASE_FOODS]
+const OFFLINE_FOODS = [...INDIAN_FOODS, ...PACKAGED_INDIAN_SNACKS, ...BASE_FOODS]
 
 const isMap = v => !!v && typeof v === 'object' && !Array.isArray(v)
 const r1 = v => Math.round((Number(v) || 0) * 10) / 10
@@ -88,12 +88,64 @@ export function searchOfflineFoods(query, limit = 8) {
   })
 }
 
+export async function lookupFoodByBarcode(barcode, { fetchImpl = globalThis.fetch } = {}) {
+  const clean = String(barcode || '').replace(/\D+/g, '')
+  if (!clean) return []
+  const localMatch = PACKAGED_INDIAN_SNACKS.find(f => f.barcode === clean)
+
+  if (typeof fetchImpl === 'function') {
+    try {
+      const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(clean)}.json?fields=product_name,brands,nutriments,serving_quantity`
+      const res = await fetchImpl(url, {
+        headers: { Accept: 'application/json' },
+        signal: typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? AbortSignal.timeout(5000) : undefined,
+      })
+      if (res.ok) {
+        const data = await res.json()
+        const p = data?.product
+        const n = p?.nutriments
+        const rawName = typeof p?.product_name === 'string' ? p.product_name.trim() : ''
+        if (rawName && n) {
+          const kcal100 = Number(n['energy-kcal_100g'] ?? n['energy-kcal'])
+          const prot100 = Number(n.proteins_100g ?? n.proteins) || 0
+          const carb100 = Number(n.carbohydrates_100g ?? n.carbohydrates) || 0
+          const fat100 = Number(n.fat_100g ?? n.fat) || 0
+          const fib100 = Number(n.fiber_100g ?? n.fiber) || 0
+          if (kcal100 > 0 || prot100 > 0 || carb100 > 0 || fat100 > 0) {
+            const brand = typeof p.brands === 'string' && p.brands.trim() ? `${p.brands.split(',')[0].trim()} ` : ''
+            const servingG = Number(p.serving_quantity) > 0 && Number(p.serving_quantity) <= 1000 ? Number(p.serving_quantity) : 100
+            return [{
+              ...scaleFood({
+                name: `${brand}${rawName}`.slice(0, 80),
+                kcal: kcal100 || (prot100 * 4 + carb100 * 4 + fat100 * 9),
+                proteinG: prot100,
+                carbsG: carb100,
+                fatG: fat100,
+                fibreG: fib100,
+              }, servingG),
+              barcode: clean,
+              source: 'openfoodfacts-barcode',
+            }]
+          }
+        }
+      }
+    } catch {
+      /* fall through to local packaged snack match */
+    }
+  }
+
+  return localMatch ? [{ ...scaleFood(localMatch, localMatch.defaultG), barcode: clean, source: 'builtin-barcode' }] : []
+}
+
 /**
  * Search Open Food Facts online for food macros, falling back/supplementing with offline foods.
  */
 export async function searchFoodOnline(query, { fetchImpl = globalThis.fetch, limit = 8 } = {}) {
   const { cleanQuery, grams, count } = parseQueryQuantity(query)
   if (!cleanQuery) return []
+  if (/^\d{8,14}$/.test(cleanQuery)) {
+    return lookupFoodByBarcode(cleanQuery, { fetchImpl })
+  }
   const offline = searchOfflineFoods(query, 5)
 
   if (typeof fetchImpl !== 'function') return offline

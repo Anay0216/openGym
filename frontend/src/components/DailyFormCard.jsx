@@ -8,12 +8,13 @@ import { loadHealth, onHealthChange, syncNutrition } from '../lib/health-sync.js
 import { vitalsSummary } from '../lib/vitals.js'
 import { FORM_KEYS, formDays, formOf, formScore, offerCheckin, withForm } from '../lib/daily-form.js'
 import { useStore } from '../store/useStore.js'
+import { useUI } from '../store/useUI.js'
 import { Button } from './ui.jsx'
 import { formInsights, workoutPerformance } from '../lib/form-insights.js'
 import { displayScale } from '../lib/effort.js'
 import { computeReadiness } from '../lib/readiness.js'
 import { habitsOf, withHabits } from '../lib/day-habits.js'
-import { MEAL_TYPES, searchFoodOnline, mealsOf, withMealItem, removeMealItem, dailyMacroTotals } from '../lib/meal-log.js'
+import { MEAL_TYPES, lookupFoodByBarcode, searchFoodOnline, mealsOf, withMealItem, removeMealItem, dailyMacroTotals } from '../lib/meal-log.js'
 import CardHead from './CardHead.jsx'
 
 const FACTOR_LABEL = {
@@ -114,6 +115,28 @@ export default function DailyFormCard({ S }) {
     setSearchingFood(false)
   }
 
+  const scanFoodBarcode = async () => {
+    try {
+      const { scanCode } = await import('../lib/scan.js')
+      const code = await scanCode()
+      if (!code?.value) return
+      setSearchingFood(true)
+      const res = await lookupFoodByBarcode(code.value)
+      setSearchingFood(false)
+      if (res.length) {
+        setFoodResults(res)
+        setFoodQuery(code.value)
+      } else {
+        useUI.getState().toast(t('No nutrition found for barcode {0}', code.value))
+      }
+    } catch (err) {
+      setSearchingFood(false)
+      useUI.getState().toast(err?.message === 'Scanning is only available in the app'
+        ? t('Barcode camera scan works in the Android/iOS app (or type the barcode)')
+        : t('Barcode scan cancelled'))
+    }
+  }
+
   const addMeal = food => {
     const item = { ...food, mealType, id: `m_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`, at: Date.now() }
     useStore.getState().update(s => {
@@ -198,6 +221,7 @@ export default function DailyFormCard({ S }) {
           <Button size="sm" variant="tinted" type="submit" disabled={searchingFood}>
             {searchingFood ? t('...') : t('Search')}
           </Button>
+          <Button size="sm" variant="ghost" icon="qr" type="button" onClick={scanFoodBarcode} disabled={searchingFood} aria-label={t('Scan barcode')} />
         </form>
         {foodResults.length > 0 && <div className="dfc-meal-list">
           {foodResults.map((f, idx) => (
