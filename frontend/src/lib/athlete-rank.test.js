@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { computeAthleteProfile, evaluateWeeklyQuests } from './athlete-rank.js'
-import { evaluateSummit } from './summit.js'
-import { createStarterGym, gymStats } from './gym-tycoon.js'
+import { SUMMIT_GEAR, evaluateSummit, gearBonuses } from './summit.js'
 
-describe('Athlete Rank, Summit Expedition & Dream Gym Tycoon', () => {
+describe('Athlete Rank & Summit Expedition', () => {
   it('computes XP, rank tier, STR/END/CON, coins, and summit altitude from user activity', () => {
     const S = {
       unit: 'kg',
@@ -39,10 +38,23 @@ describe('Athlete Rank, Summit Expedition & Dream Gym Tycoon', () => {
     expect(quests).toHaveLength(3)
   })
 
-  it('creates starter gym and calculates prestige', () => {
-    const g = createStarterGym()
-    const st = gymStats(g)
-    expect(st.equipmentCount).toBe(5)
-    expect(st.prestige).toBeGreaterThan(15)
+  it('applies Summit Gear XP multipliers and Aurora bonus', () => {
+    const bonuses = gearBonuses(['trekking_poles', 'oxygen_tank'])
+    expect(bonuses.steps).toBeCloseTo(1.3, 2)
+    expect(bonuses.strength).toBeCloseTo(1.2, 2)
+    expect(bonuses.hasAurora).toBe(true)
+    expect(SUMMIT_GEAR).toHaveLength(5)
+
+    const baseS = {
+      unit: 'kg',
+      weekStart: 1,
+      workouts: [],
+      stepLog: { '2026-12-01': { steps: 10000 } },
+      mealLog: {},
+      dayForm: {},
+    }
+    const baseProfile = computeAthleteProfile(baseS, null, '2026-12-03')
+    const gearedProfile = computeAthleteProfile({ ...baseS, summit: { gear: ['trekking_poles', 'oxygen_tank'] } }, null, '2026-12-03')
+    expect(gearedProfile.xp).toBeGreaterThan(baseProfile.xp)
   })
 })

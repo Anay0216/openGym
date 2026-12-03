@@ -4,6 +4,7 @@ import { streakInfo } from './streak.js'
 import { stepsForDay, DEFAULT_STEP_GOAL } from './steps.js'
 import { mealsOf } from './meal-log.js'
 import { formDays } from './daily-form.js'
+import { gearBonuses, SUMMIT_GEAR_MAP } from './summit.js'
 
 export const STARTER_COINS = 150
 
@@ -70,7 +71,7 @@ export function currentWeekISOs(S, today = todayISO()) {
 }
 
 /**
- * Evaluate the 3 weekly quests (Volume, Steps, Consistency) for bonus XP & Gym Coins.
+ * Evaluate the 3 weekly quests (Volume, Steps, Consistency) for bonus XP & Summit Coins.
  */
 export function evaluateWeeklyQuests(S, vitals = null, today = todayISO()) {
   const { weekKey, isos } = currentWeekISOs(S, today)
@@ -79,7 +80,7 @@ export function evaluateWeeklyQuests(S, vitals = null, today = todayISO()) {
   const weekVol = Math.round(workouts.reduce((sum, w) => sum + workoutVolume(w), 0))
   const weekSteps = isos.reduce((sum, d) => sum + stepsForDay(S, vitals, d), 0)
   const weekMealDays = isos.filter(d => mealsOf(S, d).length > 0).length
-  const claimed = S?.gymTycoon?.claimedQuests || {}
+  const claimed = S?.summit?.claimedQuests || S?.gymTycoon?.claimedQuests || {}
 
   const volTarget = (S?.workouts || []).length >= 5 ? 10000 : 5000
   const quests = [
@@ -130,8 +131,8 @@ export function evaluateWeeklyQuests(S, vitals = null, today = todayISO()) {
 }
 
 /**
- * Compute unified Athlete Rank, Level, STR/END/CON stats, XP, and Gym Coins
- * from all openGym activities (workouts, sets, volume, steps, meals, check-ins, streaks).
+ * Compute unified Athlete Rank, Level, STR/END/CON stats, XP, and Summit Coins
+ * from all openGym activities + equipped Summit Gear multipliers.
  */
 export function computeAthleteProfile(S, vitals = null, today = todayISO()) {
   const workouts = Array.isArray(S?.workouts) ? S.workouts : []
@@ -143,22 +144,21 @@ export function computeAthleteProfile(S, vitals = null, today = todayISO()) {
   const streak = streakInfo(S, today)
   const streakWeeks = streak?.current || 0
 
-  const claimedQuests = S?.gymTycoon?.claimedQuests && typeof S.gymTycoon.claimedQuests === 'object'
-    ? S.gymTycoon.claimedQuests
-    : {}
+  const ownedGear = Array.isArray(S?.summit?.gear) ? S.summit.gear : []
+  const bonuses = gearBonuses(ownedGear)
+  const gearSpent = ownedGear.reduce((s, id) => s + (SUMMIT_GEAR_MAP[id]?.cost || 0), 0)
+
+  const claimedQuests = S?.summit?.claimedQuests || S?.gymTycoon?.claimedQuests || {}
   const questCount = Object.keys(claimedQuests).length
   const questCoins = Object.values(claimedQuests).reduce((s, v) => s + (Number(v) || 0), 0)
 
-  const xp =
-    workouts.length * 100 +
-    sets * 10 +
-    Math.floor(totalVol / 100) +
-    Math.floor(totalSteps / 100) +
-    mealDays * 30 +
-    checkInDays * 20 +
-    streakWeeks * 75 +
-    questCount * 150
+  const strengthXp = Math.round((workouts.length * 100 + sets * 10 + Math.floor(totalVol / 100)) * bonuses.strength)
+  const stepsXp = Math.round(Math.floor(totalSteps / 100) * bonuses.steps)
+  const recoveryXp = Math.round((mealDays * 30 + checkInDays * 20) * bonuses.recovery)
+  const streakXp = Math.round((streakWeeks * 75) * bonuses.streak)
+  const questXp = questCount * 150
 
+  const xp = strengthXp + stepsXp + recoveryXp + streakXp + questXp
   const level = Math.max(1, Math.floor(Math.sqrt(xp / 100)) + 1)
 
   let tierIdx = 0
@@ -171,7 +171,6 @@ export function computeAthleteProfile(S, vitals = null, today = todayISO()) {
     ? Math.min(1, Math.max(0, (xp - tier.minXp) / (nextTier.minXp - tier.minXp)))
     : 1
 
-  // RPG Sub-stats (0-99)
   const str = Math.min(99, Math.round(10 + workouts.length * 2.5 + sets * 0.25 + totalVol / 4000))
   const end = Math.min(99, Math.round(10 + totalSteps / 4000 + stepGoalDays * 2))
   const con = Math.min(99, Math.round(10 + streakWeeks * 6 + mealDays * 1.5 + checkInDays * 1.5))
@@ -184,8 +183,10 @@ export function computeAthleteProfile(S, vitals = null, today = todayISO()) {
     mealDays * 15 +
     streakWeeks * 25 +
     questCoins
-  const spent = Math.max(0, Number(S?.gymTycoon?.spent) || 0)
-  const coins = Math.max(0, earnedCoins - spent)
+  const coins = Math.max(0, earnedCoins - gearSpent)
+
+  const trainedToday = workouts.some(w => w?.d === today)
+  const weather = trainedToday || stepGoalDays > 0 ? 'Tailwind' : 'Calm'
 
   return {
     xp,
@@ -198,7 +199,10 @@ export function computeAthleteProfile(S, vitals = null, today = todayISO()) {
     con,
     coins,
     earnedCoins,
-    spent,
+    gearSpent,
+    ownedGear,
+    bonuses,
+    weather,
     workouts: workouts.length,
     sets,
     totalVol,

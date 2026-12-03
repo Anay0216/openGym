@@ -144,7 +144,7 @@ export default function Home() {
       <SeasonDeco spot="header-bats" />
       <div><h1>{user ? t('Hi {0}', user.name) : 'openGym'}</h1><div className="sub">{today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
       <div className="row" style={{ gap: 6 }}>
-        <button className="iconbtn" onClick={() => nav('/gym')} aria-label={t('Dream Gym')}><Icon name="trophy" /></button>
+        <button className="iconbtn" onClick={() => nav('/summit')} aria-label={t('Summit Expedition')}><Icon name="trophy" /></button>
         <button className="iconbtn" data-tour="settings-gear" onClick={() => nav('/settings')} aria-label={trouble ? t('Settings') + ', ' + t('Connection problem') : t('Settings')}><Icon name="gear" />{trouble && <span className="tab-dot" aria-hidden="true" />}</button>
       </div>
     </div>

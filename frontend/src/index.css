@@ -4750,13 +4750,12 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .step-bar.hit{background:var(--green)}
 .step-day-lbl{font-size:11px;color:var(--label-2)}
 
-/* ------------------------------------------- Dream Gym Tycoon & Summit ----- */
-.gym-shell{position:fixed;inset:0;display:flex;flex-direction:column;background:radial-gradient(circle at 50% 35%, #1e293b 0%, #0f172a 65%, #020617 100%);overflow:hidden;z-index:20}
-.gym-stage{position:relative;flex:1;min-height:0;width:100%}
-.gym-swatch{width:34px;height:34px;border-radius:10px;border:2.5px solid;display:block;flex:none}
+/* ------------------------------------------- Summit Expedition & Gear ------ */
 .summit-page{padding-bottom:32px}
 .summit-hero{overflow:hidden}
-.summit-svg{width:100%;height:auto;display:block;border-radius:12px}
+.summit-canvas{width:100%;height:190px;display:block;border-radius:12px}
+.summit-coin-pill{display:inline-flex;align-items:center;gap:5px;height:34px;padding:0 11px;border-radius:999px;background:var(--surface-2);border:1px solid var(--sep);color:var(--gold-ink);font-size:var(--fs-footnote);font-weight:700}
+.summit-tabs{margin-bottom:10px}
 .summit-camps{display:flex;flex-direction:column;gap:8px}
 .summit-camp{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--sep);opacity:.65}
 .summit-camp.reached{opacity:1}
