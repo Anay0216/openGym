@@ -9,49 +9,61 @@
   "t": 0.0667,
   "frame": 2,
   "type": "enter",
-  "label": "Your"
+  "label": "Every"
  },
  {
   "t": 0.0667,
   "frame": 2,
   "type": "word",
-  "label": "Your"
+  "label": "Every"
  },
  {
   "t": 0.2,
   "frame": 6,
   "type": "enter",
-  "label": "lifts"
+  "label": "rep,"
  },
  {
   "t": 0.2,
   "frame": 6,
   "type": "word",
-  "label": "lifts"
+  "label": "rep,"
  },
  {
   "t": 0.3333,
   "frame": 10,
   "type": "enter",
-  "label": "actually"
+  "label": "meal,"
  },
  {
   "t": 0.3333,
   "frame": 10,
   "type": "word",
-  "label": "actually"
+  "label": "meal,"
  },
  {
-  "t": 0.5,
-  "frame": 15,
+  "t": 0.4667,
+  "frame": 14,
   "type": "enter",
-  "label": "climb"
+  "label": "and"
  },
  {
-  "t": 0.5,
-  "frame": 15,
+  "t": 0.4667,
+  "frame": 14,
   "type": "word",
-  "label": "climb"
+  "label": "and"
+ },
+ {
+  "t": 0.6333,
+  "frame": 19,
+  "type": "enter",
+  "label": "step"
+ },
+ {
+  "t": 0.6333,
+  "frame": 19,
+  "type": "word",
+  "label": "step"
  },
  {
   "t": 1.6,
@@ -144,68 +156,152 @@
   "label": "#meal-logged"
  },
  {
-  "t": 8.3333,
-  "frame": 250,
+  "t": 8.4,
+  "frame": 252,
   "type": "type",
   "label": "start"
  },
  {
-  "t": 8.5333,
-  "frame": 256,
+  "t": 8.6,
+  "frame": 258,
   "type": "type",
   "label": "end"
  },
  {
-  "t": 9.4667,
-  "frame": 284,
+  "t": 9.6667,
+  "frame": 290,
   "type": "enter",
   "label": "#meal-logged"
  },
  {
-  "t": 9.5333,
-  "frame": 286,
-  "type": "count",
-  "label": "start 98"
- },
- {
-  "t": 10.2,
-  "frame": 306,
-  "type": "count",
-  "label": "land 118"
- },
- {
-  "t": 12,
-  "frame": 360,
+  "t": 12.8,
+  "frame": 384,
   "type": "cut",
   "label": "hide #s3 show #s4"
  },
  {
-  "t": 12,
-  "frame": 360,
-  "type": "count",
-  "label": "start 3500"
- },
- {
-  "t": 13.6667,
-  "frame": 410,
+  "t": 12.8,
+  "frame": 384,
   "type": "enter",
-  "label": "#summit-camp"
+  "label": "#barcode-panel"
  },
  {
-  "t": 14.6,
-  "frame": 438,
-  "type": "count",
-  "label": "land 8848"
+  "t": 14.0667,
+  "frame": 422,
+  "type": "enter",
+  "label": "#label-box"
  },
  {
-  "t": 15.6,
-  "frame": 468,
+  "t": 17.6,
+  "frame": 528,
   "type": "cut",
   "label": "hide #s4 show #s5"
  },
  {
-  "t": 15.6,
-  "frame": 468,
+  "t": 17.6,
+  "frame": 528,
+  "type": "enter",
+  "label": "#coach-panel"
+ },
+ {
+  "t": 17.8667,
+  "frame": 536,
+  "type": "count",
+  "label": "start 8200"
+ },
+ {
+  "t": 17.8667,
+  "frame": 536,
+  "type": "count",
+  "label": "start 520"
+ },
+ {
+  "t": 18.2667,
+  "frame": 548,
+  "type": "count",
+  "label": "start 98"
+ },
+ {
+  "t": 19.0667,
+  "frame": 572,
+  "type": "count",
+  "label": "land 11420"
+ },
+ {
+  "t": 19.0667,
+  "frame": 572,
+  "type": "count",
+  "label": "land 742"
+ },
+ {
+  "t": 19.2,
+  "frame": 576,
+  "type": "count",
+  "label": "land 118"
+ },
+ {
+  "t": 22.4,
+  "frame": 672,
+  "type": "cut",
+  "label": "hide #s5 show #s6"
+ },
+ {
+  "t": 22.4,
+  "frame": 672,
+  "type": "enter",
+  "label": "#form-panel"
+ },
+ {
+  "t": 22.7333,
+  "frame": 682,
+  "type": "count",
+  "label": "start 76"
+ },
+ {
+  "t": 23.5333,
+  "frame": 706,
+  "type": "count",
+  "label": "land 92"
+ },
+ {
+  "t": 26.4,
+  "frame": 792,
+  "type": "cut",
+  "label": "hide #s6 show #s7"
+ },
+ {
+  "t": 26.4,
+  "frame": 792,
+  "type": "count",
+  "label": "start 3500"
+ },
+ {
+  "t": 27.6667,
+  "frame": 830,
+  "type": "enter",
+  "label": "#summit-hud"
+ },
+ {
+  "t": 28.3333,
+  "frame": 850,
+  "type": "enter",
+  "label": "#summit-camp"
+ },
+ {
+  "t": 30.4,
+  "frame": 912,
+  "type": "count",
+  "label": "land 8848"
+ },
+ {
+  "t": 32.8,
+  "frame": 984,
+  "type": "cut",
+  "label": "hide #s7 show #s8"
+ },
+ {
+  "t": 32.8,
+  "frame": 984,
   "type": "enter",
   "label": "#lockup"
  }

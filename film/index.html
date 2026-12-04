@@ -2,17 +2,18 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>openGym — Summit Expedition Promo</title>
+<title>openGym — Full Feature Promo</title>
 <meta name="viewport" content="width=1920, height=1080">
 <link rel="stylesheet" href="./runtime/fonts.css">
 <style>
 :root {
-  --ground: #0B0D10;
+  --ground: #0c0e12;
   --surface: #15181E;
   --surface-2: #1D222B;
   --sep: rgba(255, 255, 255, 0.11);
-  --ink: #F5F7FA;
+  --ink: #eef1f6;
   --ink-soft: #B4BDC9;
+  --lime: #a3e635;
   --accent: #22C55E;
   --cyan: #38BDF8;
   --gold: #FACC15;
@@ -28,13 +29,12 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
 .scene { position: absolute; inset: 0; overflow: hidden; }
 .cam { position: absolute; inset: 0; transform-origin: 960px 540px; }
 
-/* Sculpted atmospheric ground light (changes per beat mood) */
 .stage-glow {
   position: absolute; inset: -160px; pointer-events: none;
-  background: radial-gradient(ellipse 70% 55% at 50% 62%, rgba(34, 197, 94, 0.17) 0%, rgba(56, 189, 248, 0.08) 42%, transparent 72%);
+  background: radial-gradient(ellipse 70% 55% at 50% 60%, rgba(163, 230, 53, 0.14) 0%, rgba(56, 189, 248, 0.08) 45%, transparent 74%);
 }
 .stage-grid {
-  position: absolute; inset: 0; pointer-events: none; opacity: 0.16;
+  position: absolute; inset: 0; pointer-events: none; opacity: 0.14;
   background-image:
     linear-gradient(rgba(255,255,255,0.05) 1px, transparent 1px),
     linear-gradient(90deg, rgba(255,255,255,0.05) 1px, transparent 1px);
@@ -42,48 +42,65 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
   mask-image: radial-gradient(ellipse 75% 70% at 50% 50%, #000 30%, transparent 80%);
 }
 
-/* Captured openGym UI fragments ([data-ui="captured"], magnified >= 0.58 W) */
+/* Captured openGym UI fragments ([data-ui="captured"], >= 0.70 W) */
 .og-card {
   background: var(--surface);
   border: 2px solid var(--sep);
   border-radius: 34px;
-  box-shadow: 0 36px 90px rgba(0,0,0,0.65), inset 0 1px 0 rgba(255,255,255,0.08);
-  padding: 44px 48px;
+  box-shadow: 0 36px 90px rgba(0,0,0,0.68), inset 0 1px 0 rgba(255,255,255,0.08);
+  padding: 42px 46px;
 }
 .og-set-row {
   display: flex; align-items: center; justify-content: space-between;
   background: var(--surface-2); border: 2px solid var(--sep);
-  border-radius: 24px; padding: 28px 34px;
+  border-radius: 24px; padding: 26px 34px;
 }
-.og-ex-name { font-size: 52px; line-height: 60px; font-weight: 600; color: var(--ink); }
-.og-ex-sub { font-size: 38px; line-height: 46px; color: var(--ink-soft); margin-top: 6px; }
+.og-ex-name { font-size: 48px; line-height: 56px; font-weight: 600; color: var(--ink); }
+.og-ex-sub { font-size: 34px; line-height: 42px; color: var(--ink-soft); margin-top: 6px; }
 .og-check-btn {
   width: 96px; height: 96px; border-radius: 26px;
-  background: #232A35; border: 3px solid rgba(255,255,255,0.2);
+  background: #232A35; border: 3px solid rgba(255,255,255,0.22);
   display: flex; align-items: center; justify-content: center;
-  color: #0B0D10; font-size: 52px; font-weight: 700;
+  color: #0c0e12; font-size: 52px; font-weight: 700;
 }
 .og-pr-banner {
-  margin-top: 28px; padding: 28px 34px; border-radius: 24px;
+  margin-top: 24px; padding: 26px 34px; border-radius: 24px;
   background: rgba(34, 197, 94, 0.14); border: 2px solid rgba(34, 197, 94, 0.55);
   display: flex; align-items: center; justify-content: space-between;
 }
-.og-pr-title { font-size: 46px; line-height: 54px; font-weight: 600; color: var(--accent); }
-.og-pr-xp { font-size: 44px; line-height: 52px; font-weight: 600; color: var(--gold); }
+.og-pr-title { font-size: 44px; line-height: 52px; font-weight: 600; color: var(--accent); }
+.og-pr-xp { font-size: 42px; line-height: 50px; font-weight: 600; color: var(--gold); font-variant-numeric: tabular-nums; }
 
-/* Beat 3: Indian Meals + Protein Coach + Step Burn */
 .og-search-bar {
   display: flex; align-items: center; justify-content: space-between;
   background: var(--surface-2); border: 2px solid rgba(56, 189, 248, 0.45);
-  border-radius: 22px; padding: 24px 30px; height: 98px;
+  border-radius: 22px; padding: 22px 30px; height: 96px;
 }
 .og-meal-card {
-  margin-top: 24px; padding: 28px 32px; border-radius: 22px;
+  margin-top: 22px; padding: 26px 32px; border-radius: 22px;
   background: rgba(34, 197, 94, 0.12); border: 2px solid rgba(34, 197, 94, 0.45);
   display: flex; align-items: center; justify-content: space-between;
 }
+.og-chip-row {
+  display: flex; gap: 14px; flex-wrap: wrap; margin-top: 22px;
+}
+.og-chip {
+  padding: 14px 24px; border-radius: 999px;
+  background: var(--surface-2); border: 2px solid var(--sep);
+  font-size: 30px; line-height: 36px; font-weight: 500; color: #E5E9F0;
+}
+.og-chip.on {
+  background: rgba(163, 230, 53, 0.15);
+  border-color: rgba(163, 230, 53, 0.6);
+  color: #a3e635;
+}
+.og-chip.cyan {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.55);
+  color: #7DD3FC;
+}
 .og-coach-box {
-  margin-top: 24px; padding: 26px 32px; border-radius: 22px;
+  margin-top: 22px; padding: 26px 32px; border-radius: 22px;
   background: var(--surface-2); border: 2px solid var(--sep);
 }
 .og-pbar-track {
@@ -92,14 +109,45 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
 }
 .og-pbar-fill {
   height: 100%; border-radius: 999px;
-  background: linear-gradient(90deg, #22C55E, #38BDF8);
+  background: linear-gradient(90deg, #a3e635, #38BDF8);
   width: 58%;
 }
+.og-stat-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px;
+}
+.og-stat-tile {
+  padding: 24px 26px; border-radius: 22px;
+  background: var(--surface-2); border: 2px solid var(--sep);
+}
+.og-stat-val { font-size: 50px; line-height: 58px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+.og-stat-lbl { font-size: 28px; line-height: 36px; color: var(--ink-soft); margin-top: 4px; }
 
-/* Cursor */
+.og-pip-row { display: flex; gap: 12px; margin-top: 12px; }
+.og-pip {
+  width: 58px; height: 58px; border-radius: 16px;
+  background: #232A35; border: 2px solid var(--sep);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30px; font-weight: 600; color: var(--ink-soft);
+}
+.og-pip.on { background: #a3e635; border-color: #a3e635; color: #0c0e12; }
+
+/* Barbell plate math visual */
+.plate-bar {
+  display: flex; align-items: center; gap: 8px; margin-top: 22px;
+  padding: 20px 28px; border-radius: 20px; background: #101318; border: 2px solid var(--sep);
+}
+.plate {
+  border-radius: 8px; display: flex; align-items: center; justify-content: center;
+  font-size: 22px; font-weight: 700; color: #0c0e12;
+}
+
+/* Heatmap grid */
+.hm-grid { display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px; margin-top: 18px; }
+.hm-cell { height: 28px; border-radius: 6px; background: #1D222B; }
+
 #cursor {
   position: absolute; left: 0; top: 0; width: 54px; height: 54px;
-  pointer-events: none; z-index: 50;
+  pointer-events: none; z-index: 60;
   filter: drop-shadow(0 10px 18px rgba(0,0,0,0.65));
 }
 </style>
@@ -107,230 +155,459 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
 <body>
 <div id="main">
 
-  <!-- ============ BEAT 1: HOOK (0 - 96f / 0.0 - 3.2s) ============ -->
+  <!-- ============ BEAT 1: HOOK + 3D BARBELL (0 - 192f / 0.0 - 6.4s) ============ -->
   <section id="s1" class="scene">
     <div id="cam1" class="cam">
       <div class="stage-glow"></div>
       <div class="stage-grid"></div>
-      <!-- Mountain ridge silhouette rising at bottom -->
-      <svg id="hook-ridge" viewBox="0 0 1920 420" style="position:absolute;left:0;bottom:-20px;width:1920px;height:420px;">
-        <defs>
-          <linearGradient id="ridgeFill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#1E293B"/>
-            <stop offset="100%" stop-color="#0B0D10"/>
-          </linearGradient>
-          <linearGradient id="ridgeEdge" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#22C55E" stop-opacity="0.2"/>
-            <stop offset="50%" stop-color="#38BDF8" stop-opacity="0.95"/>
-            <stop offset="100%" stop-color="#FACC15" stop-opacity="0.4"/>
-          </linearGradient>
-        </defs>
-        <polygon points="0,420 0,340 280,250 520,300 840,170 1120,235 1440,95 1680,190 1920,140 1920,420" fill="url(#ridgeFill)"/>
-        <polyline points="0,340 280,250 520,300 840,170 1120,235 1440,95 1680,190 1920,140" fill="none" stroke="url(#ridgeEdge)" stroke-width="5"/>
-      </svg>
-      <div id="hook-line" style="position:absolute;left:0;top:370px;width:1920px;text-align:center;font-size:132px;line-height:156px;font-weight:600;white-space:pre">Your lifts actually climb</div>
-      <div id="hook-alt" style="position:absolute;left:0;top:548px;width:1920px;text-align:center;font-size:210px;line-height:230px;font-weight:600;letter-spacing:-0.03em;color:#38BDF8;white-space:pre">8,848m.</div>
+      <canvas id="gl" width="1920" height="1080" style="position:absolute;inset:0;width:1920px;height:1080px;"></canvas>
+      <div id="hook-p1" style="position:absolute;left:0;top:150px;width:1920px;text-align:center;font-size:108px;line-height:126px;font-weight:600;white-space:pre">Four apps. Cloud lock-in.</div>
+      <div id="hook-p2" style="position:absolute;left:0;top:690px;width:1920px;text-align:center;font-size:102px;line-height:118px;font-weight:600;color:#eef1f6;white-space:pre">Or one engine.</div>
+      <div id="hook-alt" style="position:absolute;left:0;top:815px;width:1920px;text-align:center;font-size:172px;line-height:186px;font-weight:700;letter-spacing:-0.03em;color:#a3e635;white-space:pre">8,848m.</div>
     </div>
   </section>
 
-  <!-- ============ BEAT 2: PROOF 1 - WORKOUT & PR HIT (96 - 240f / 3.2 - 8.0s) ============ -->
+  <!-- ============ BEAT 2: SELF-HOSTED & LOCAL-FIRST (192 - 384f / 6.4 - 12.8s) ============ -->
   <section id="s2" class="scene">
     <div id="cam2" class="cam">
-      <div class="stage-glow" style="background:radial-gradient(ellipse 68% 58% at 50% 52%, rgba(34,197,94,0.22) 0%, transparent 72%)"></div>
-      <div id="pr-panel" data-ui="captured" class="og-card" style="position:absolute;left:300px;top:240px;width:1320px;">
+      <div class="stage-glow"></div>
+      <div id="host-panel" data-ui="captured" class="og-card" style="position:absolute;left:260px;top:190px;width:1400px;">
+        <div class="og-ex-name" style="font-size:52px;margin-bottom:22px;">Self-hosted. Local-first. Yours to fork.</div>
+        <div class="og-search-bar" style="position:relative;border-color:rgba(163,230,53,0.55);background:#0c0e12;">
+          <div id="docker-cmd" style="font-size:44px;line-height:52px;color:#a3e635;font-weight:600;white-space:pre">docker compose up -d</div>
+          <div id="docker-caret" style="position:absolute;left:30px;top:22px;width:4px;height:50px;background:#a3e635;"></div>
+          <div style="font-size:32px;color:#B4BDC9;">localhost:8080</div>
+        </div>
+        <div id="host-status" class="og-meal-card" style="margin-top:24px;">
+          <div>
+            <div class="og-ex-name" style="font-size:42px;">Passkey Sign-In &amp; Field-Level Sync</div>
+            <div class="og-ex-sub" style="font-size:32px;">Works offline on Android, iPhone &amp; Web · Zero subscriptions · Zero telemetry</div>
+          </div>
+          <div style="font-size:38px;font-weight:600;color:#a3e635;">Running</div>
+        </div>
+        <div class="og-chip-row">
+          <span id="hc1" class="og-chip on">Docker Compose</span>
+          <span id="hc2" class="og-chip">Face ID / Passkeys</span>
+          <span id="hc3" class="og-chip">26 Languages</span>
+          <span id="hc4" class="og-chip">AGPL-3.0 Open Source</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BEAT 3: 5,600+ EXERCISES & BODY MAP (384 - 576f / 12.8 - 19.2s) ============ -->
+  <section id="s3" class="scene">
+    <div id="cam3" class="cam">
+      <div class="stage-glow"></div>
+      <div id="lib-panel" data-ui="captured" class="og-card" style="position:absolute;left:220px;top:155px;width:1480px;display:grid;grid-template-columns:1.25fr 0.75fr;gap:34px;align-items:center;">
+        <div>
+          <div class="og-search-bar" style="position:relative;margin-bottom:22px;">
+            <div id="lib-query" style="font-size:40px;line-height:48px;color:#eef1f6;white-space:pre">Incline Dumbbell Press</div>
+            <div id="lib-caret" style="position:absolute;left:30px;top:22px;width:4px;height:50px;background:#38BDF8;"></div>
+            <div style="font-size:32px;color:#38BDF8;font-weight:600;">5,600+</div>
+          </div>
+          <div class="og-set-row" style="margin-bottom:18px;">
+            <div>
+              <div class="og-ex-name" style="font-size:42px;">Push · Rotation A</div>
+              <div class="og-ex-sub" style="font-size:30px;">Animated demos · Supersets · Drop sets · Deloads</div>
+            </div>
+          </div>
+          <div class="og-chip-row" style="margin-top:16px;">
+            <span id="mode-week" class="og-chip">Weekday Split</span>
+            <span id="mode-rot" class="og-chip on">Rotation A · B · C</span>
+            <span class="og-chip">Equipment Filter</span>
+          </div>
+        </div>
+        <div style="background:#0c0e12;border:2px solid var(--sep);border-radius:26px;padding:24px;display:flex;flex-direction:column;align-items:center;">
+          <svg viewBox="0 0 220 280" width="240" height="305">
+            <circle cx="110" cy="34" r="22" fill="#2A3240"/>
+            <path d="M68 72 Q110 58 152 72 L162 146 L142 150 L138 205 L82 205 L78 150 L58 146 Z" fill="#1E2530"/>
+            <!-- Lit Chest + Front Delts -->
+            <path id="muscle-chest" d="M76 78 Q110 88 144 78 L140 116 Q110 124 80 116 Z" fill="#a3e635"/>
+            <circle id="muscle-delt-l" cx="66" cy="84" r="14" fill="#38BDF8"/>
+            <circle id="muscle-delt-r" cx="154" cy="84" r="14" fill="#38BDF8"/>
+            <rect x="46" y="96" width="18" height="72" rx="9" fill="#2A3240"/>
+            <rect x="156" y="96" width="18" height="72" rx="9" fill="#2A3240"/>
+            <rect x="82" y="208" width="24" height="62" rx="10" fill="#2A3240"/>
+            <rect x="114" y="208" width="24" height="62" rx="10" fill="#2A3240"/>
+          </svg>
+          <div style="font-size:28px;color:#a3e635;font-weight:600;margin-top:8px;">Chest · Front Delts</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BEAT 4: GUIDED WORKOUT, PLATE MATH & PRs (576 - 768f / 19.2 - 25.6s) ============ -->
+  <section id="s4" class="scene">
+    <div id="cam4" class="cam">
+      <div class="stage-glow"></div>
+      <div id="pr-panel" data-ui="captured" class="og-card" style="position:absolute;left:260px;top:145px;width:1400px;">
         <div class="og-set-row" id="bench-row">
           <div>
             <div class="og-ex-name">Bench Press</div>
-            <div class="og-ex-sub">100 kg × 8 · Set 4</div>
+            <div class="og-ex-sub">100 kg × 8 · Set 4 · RPE 8.5 · Rest 90s</div>
           </div>
           <div id="check-btn" class="og-check-btn">
             <span id="check-glyph" style="opacity:0">✓</span>
           </div>
         </div>
+        <div class="plate-bar">
+          <span style="font-size:28px;color:#B4BDC9;margin-right:16px;">Plate Math (per side):</span>
+          <div class="plate" style="width:42px;height:86px;background:#38BDF8;">20</div>
+          <div class="plate" style="width:42px;height:86px;background:#38BDF8;">20</div>
+          <div class="plate" style="width:36px;height:72px;background:#22C55E;">10</div>
+          <div class="plate" style="width:32px;height:60px;background:#FACC15;">5</div>
+          <div class="plate" style="width:28px;height:50px;background:#eef1f6;">2.5</div>
+          <span style="font-size:28px;color:#a3e635;margin-left:auto;font-weight:600;">+ 20 kg Bar = 100 kg</span>
+        </div>
         <div id="pr-banner" class="og-pr-banner">
           <div>
             <div class="og-pr-title">New PR · Bench Press</div>
-            <div class="og-ex-sub" style="color:#E2E8F0;margin-top:4px;">Gold League · +<span id="xp-num">0</span> XP · +<span id="alt-num">0</span>m climbed</div>
+            <div class="og-ex-sub" style="color:#EDF2F7;margin-top:4px;">Gold League · +<span id="xp-num">0</span> XP · +<span id="alt-num">0</span>m climbed</div>
           </div>
           <div class="og-pr-xp">+<span id="coin-num">0</span> coins</div>
         </div>
       </div>
-      <!-- Pointer cursor -->
-      <svg id="cursor" viewBox="0 0 48 48">
-        <path d="M9 5 L9 39 L17 30 L24 43 L30 40 L23 27 L36 27 Z" fill="#FFFFFF" stroke="#0B0D10" stroke-width="3" stroke-linejoin="round"/>
-      </svg>
     </div>
   </section>
 
-  <!-- ============ BEAT 3: PROOF 2 - INDIAN MEALS & STEP BURN (240 - 360f / 8.0 - 12.0s) ============ -->
-  <section id="s3" class="scene">
-    <div id="cam3" class="cam">
-      <div class="stage-glow" style="background:radial-gradient(ellipse 72% 55% at 50% 50%, rgba(56,189,248,0.18) 0%, rgba(34,197,94,0.12) 45%, transparent 74%)"></div>
-      <div id="meal-panel" data-ui="captured" class="og-card" style="position:absolute;left:290px;top:175px;width:1340px;">
+  <!-- ============ BEAT 5: PROGRESSION, 1RM & HEATMAP (768 - 960f / 25.6 - 32.0s) ============ -->
+  <section id="s5" class="scene">
+    <div id="cam5" class="cam">
+      <div class="stage-glow"></div>
+      <div id="stats-panel" data-ui="captured" class="og-card" style="position:absolute;left:240px;top:145px;width:1440px;">
+        <div class="og-stat-grid" style="margin-bottom:22px;">
+          <div class="og-stat-tile">
+            <div class="og-stat-val" style="color:#a3e635;"><span id="orm-num">92</span> kg</div>
+            <div class="og-stat-lbl">Estimated 1RM</div>
+          </div>
+          <div class="og-stat-tile">
+            <div class="og-stat-val" style="color:#38BDF8;"><span id="bal-num">84</span>%</div>
+            <div class="og-stat-lbl">Structural Balance</div>
+          </div>
+          <div class="og-stat-tile">
+            <div class="og-stat-val" style="color:#FACC15;">+2.5 kg</div>
+            <div class="og-stat-lbl">Double Progression</div>
+          </div>
+        </div>
+        <div style="background:#0c0e12;border:2px solid var(--sep);border-radius:22px;padding:22px 28px;">
+          <svg viewBox="0 0 1300 180" width="1300" height="180">
+            <line x1="0" y1="150" x2="1300" y2="150" stroke="rgba(255,255,255,0.08)" stroke-width="2"/>
+            <line x1="0" y1="80" x2="1300" y2="80" stroke="rgba(255,255,255,0.08)" stroke-width="2"/>
+            <path id="orm-curve" d="M20 155 C 220 148, 380 120, 560 105 C 740 90, 960 55, 1270 24" fill="none" stroke="#a3e635" stroke-width="8" stroke-linecap="round" stroke-dasharray="1400" stroke-dashoffset="1400"/>
+          </svg>
+        </div>
+        <div class="hm-grid" id="hm-grid"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BEAT 6: 150+ INDIAN MEALS & THALI COMBOS (960 - 1152f / 32.0 - 38.4s) ============ -->
+  <section id="s6" class="scene">
+    <div id="cam6" class="cam">
+      <div class="stage-glow"></div>
+      <div id="meal-panel" data-ui="captured" class="og-card" style="position:absolute;left:260px;top:175px;width:1400px;">
         <div class="og-search-bar" style="position:relative;">
-          <div id="meal-query" style="position:relative;font-size:46px;line-height:54px;color:#F5F7FA;white-space:pre">daal bhat</div>
-          <div id="meal-caret" style="position:absolute;left:30px;top:24px;width:4px;height:50px;background:#38BDF8;"></div>
-          <div style="font-size:38px;color:#38BDF8;font-weight:600;">150+ dishes</div>
+          <div id="meal-query" style="font-size:46px;line-height:54px;color:#eef1f6;white-space:pre">daal bhat</div>
+          <div id="meal-caret" style="position:absolute;left:30px;top:22px;width:4px;height:50px;background:#38BDF8;"></div>
+          <div style="font-size:36px;color:#38BDF8;font-weight:600;">150+ Indian dishes</div>
         </div>
         <div id="meal-logged" class="og-meal-card">
           <div>
             <div class="og-ex-name" style="font-size:46px;line-height:54px;">Dal Bhat + Curd Thali</div>
-            <div class="og-ex-sub" style="font-size:36px;color:#CBD5E1;">560 kcal · Protein 20g · Carbs 94g</div>
+            <div class="og-ex-sub" style="font-size:34px;color:#DCE3EC;">560 kcal · Protein 20g · Carbs 94g · Fat 9g</div>
           </div>
-          <div style="font-size:42px;font-weight:600;color:#22C55E;">Logged</div>
+          <div style="font-size:40px;font-weight:600;color:#22C55E;">Logged</div>
+        </div>
+        <div class="og-chip-row">
+          <span class="og-chip on">1-Tap Thali Combos</span>
+          <span class="og-chip cyan">Bhindi &amp; Sabzis</span>
+          <span class="og-chip">Roti &amp; Parathas</span>
+          <span class="og-chip">South Indian Tiffin</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BEAT 7: BARCODE SCANNER & OFFLINE LABEL MEMORY (1152 - 1344f / 38.4 - 44.8s) ============ -->
+  <section id="s7" class="scene">
+    <div id="cam7" class="cam">
+      <div class="stage-glow"></div>
+      <div id="barcode-panel" data-ui="captured" class="og-card" style="position:absolute;left:260px;top:165px;width:1400px;">
+        <div class="og-set-row" style="position:relative;overflow:hidden;border-color:rgba(250,204,21,0.5);">
+          <div>
+            <div class="og-ex-name" style="font-size:44px;color:#FACC15;">Barcode 8901262150125</div>
+            <div class="og-ex-sub" style="color:#E5E9F0;">Amul Malai Paneer (100g) · 265 kcal · 18.3g Protein</div>
+          </div>
+          <div id="scan-badge" style="padding:14px 26px;border-radius:18px;background:rgba(34,197,94,0.18);color:#22C55E;font-size:36px;font-weight:600;">Instant Match</div>
+          <div id="scan-laser" style="position:absolute;left:0;top:0;width:100%;height:4px;background:#a3e635;box-shadow:0 0 18px #a3e635;"></div>
+        </div>
+        <div id="label-box" class="og-coach-box" style="border-color:rgba(56,189,248,0.45);">
+          <div style="font-size:42px;font-weight:600;color:#eef1f6;">Custom Offline Barcode &amp; Label Memory</div>
+          <div class="og-ex-sub" style="font-size:32px;color:#DCE3EC;margin-top:8px;">Paste nutrition text once — auto-fills kcal, protein, carbs, fat &amp; remembers offline forever</div>
+        </div>
+        <div class="og-chip-row">
+          <span class="og-chip on">ML Kit Camera Scan</span>
+          <span class="og-chip cyan">OpenFoodFacts Lookup</span>
+          <span class="og-chip">Label Text Parser</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BEAT 8: STEP BURN, NET BALANCE & PROTEIN COACH (1344 - 1536f / 44.8 - 51.2s) ============ -->
+  <section id="s8" class="scene">
+    <div id="cam8" class="cam">
+      <div class="stage-glow"></div>
+      <div id="coach-panel" data-ui="captured" class="og-card" style="position:absolute;left:260px;top:160px;width:1400px;">
+        <div class="og-stat-grid">
+          <div class="og-stat-tile">
+            <div class="og-stat-val" style="color:#a3e635;"><span id="step-num">8,200</span></div>
+            <div class="og-stat-lbl">Steps (8.6 km)</div>
+          </div>
+          <div class="og-stat-tile">
+            <div class="og-stat-val" style="color:#38BDF8;"><span id="burn-num">520</span> kcal</div>
+            <div class="og-stat-lbl">Steps + Workout Burn</div>
+          </div>
+          <div class="og-stat-tile">
+            <div class="og-stat-val" style="color:#FACC15;">+180 kcal</div>
+            <div class="og-stat-lbl">Live Net Balance</div>
+          </div>
         </div>
         <div class="og-coach-box">
           <div style="display:flex;justify-content:space-between;align-items:center;">
-            <span style="font-size:42px;font-weight:600;color:#F5F7FA;">Protein <span id="prot-num">98</span>g / 120g</span>
-            <span style="font-size:40px;font-weight:600;color:#38BDF8;">11,420 steps · 486 kcal burned</span>
+            <span style="font-size:42px;font-weight:600;color:#eef1f6;">Protein Target Coach: <span id="prot-num">98</span>g / 120g</span>
+            <span style="font-size:36px;font-weight:600;color:#a3e635;">On Track</span>
           </div>
           <div class="og-pbar-track">
             <div id="prot-fill" class="og-pbar-fill"></div>
           </div>
         </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ BEAT 4: HERO CLIMAX - SUMMIT EXPEDITION (360 - 468f / 12.0 - 15.6s) ============ -->
-  <section id="s4" class="scene">
-    <div id="cam4" class="cam">
-      <canvas id="summit-canvas" width="1920" height="1080" style="position:absolute;inset:0;width:1920px;height:1080px;"></canvas>
-      <div id="summit-readout" style="position:absolute;left:0;top:110px;width:1920px;text-align:center;">
-        <div style="font-size:190px;line-height:200px;font-weight:600;letter-spacing:-0.03em;color:#F5F7FA;"><span id="summit-m">3500</span>m</div>
-        <div id="summit-camp" style="font-size:58px;line-height:70px;font-weight:500;color:#38BDF8;margin-top:8px;">Apex Peak · Mythic League</div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============ BEAT 5: CTA / RESOLVE (468 - 540f / 15.6 - 18.0s) ============ -->
-  <section id="s5" class="scene">
-    <div class="stage-glow" style="background:radial-gradient(ellipse 55% 48% at 50% 50%, rgba(34,197,94,0.18) 0%, transparent 70%)"></div>
-    <div id="lockup" style="position:absolute;left:0;top:415px;width:1920px;display:flex;flex-direction:column;align-items:center;justify-content:center;">
-      <div style="display:flex;align-items:center;gap:34px;">
-        <div style="width:128px;height:128px;border-radius:36px;background:linear-gradient(135deg,#22C55E,#16A34A);display:flex;align-items:center;justify-content:center;box-shadow:0 24px 60px rgba(34,197,94,0.38);">
-          <svg viewBox="0 0 64 64" width="76" height="76">
-            <path d="M12 46 L28 20 L38 35 L46 24 L54 46 Z" fill="#0B0D10"/>
-          </svg>
+        <div class="og-chip-row">
+          <span id="swap-paneer" class="og-chip on">+ Paneer (18.3g P)</span>
+          <span class="og-chip">+ 2 Boiled Eggs (13g P)</span>
+          <span class="og-chip">+ Whey Scoop (24g P)</span>
         </div>
-        <div style="font-size:144px;line-height:156px;font-weight:600;letter-spacing:-0.03em;color:#F5F7FA;">openGym</div>
       </div>
     </div>
   </section>
+
+  <!-- ============ BEAT 9: READINESS, WATCH, HEALTH CONNECT & AI COACH (1536 - 1728f / 51.2 - 57.6s) ============ -->
+  <section id="s9" class="scene">
+    <div id="cam9" class="cam">
+      <div class="stage-glow"></div>
+      <div id="form-panel" data-ui="captured" class="og-card" style="position:absolute;left:260px;top:155px;width:1400px;">
+        <div class="og-set-row" style="margin-bottom:24px;">
+          <div>
+            <div class="og-ex-name" style="font-size:48px;">Readiness <span id="ready-num" style="color:#a3e635;">76</span>/100 · Peak</div>
+            <div class="og-ex-sub">Sleep 5 · Energy 4 · Soreness 2 · Stress 2</div>
+          </div>
+          <div style="padding:14px 26px;border-radius:18px;background:rgba(56,189,248,0.16);color:#38BDF8;font-size:34px;font-weight:600;">Health Connect</div>
+        </div>
+        <div class="og-stat-grid" style="grid-template-columns:repeat(2, 1fr);">
+          <div class="og-stat-tile">
+            <div class="og-ex-sub" style="margin-top:0;color:#E5E9F0;">Sleep Quality</div>
+            <div class="og-pip-row">
+              <div class="og-pip">1</div><div class="og-pip">2</div><div class="og-pip">3</div><div class="og-pip">4</div><div class="og-pip on">5</div>
+            </div>
+          </div>
+          <div class="og-stat-tile">
+            <div class="og-ex-sub" style="margin-top:0;color:#E5E9F0;">Training Energy</div>
+            <div class="og-pip-row">
+              <div class="og-pip">1</div><div class="og-pip">2</div><div class="og-pip">3</div><div class="og-pip on">4</div><div class="og-pip">5</div>
+            </div>
+          </div>
+        </div>
+        <div class="og-chip-row">
+          <span class="og-chip on">Apple Watch &amp; Zepp</span>
+          <span class="og-chip cyan">Health Connect &amp; Apple Health</span>
+          <span class="og-chip">BYO-Key AI Coach</span>
+          <span class="og-chip">Local MCP Server</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BEAT 10: HERO CLIMAX - SUMMIT EXPEDITION (1728 - 2208f / 57.6 - 73.6s) ============ -->
+  <section id="s10" class="scene">
+    <div id="cam10" class="cam">
+      <canvas id="summit-canvas" width="1920" height="1080" style="position:absolute;inset:0;width:1920px;height:1080px;"></canvas>
+      <div id="summit-readout" style="position:absolute;left:0;top:72px;width:1920px;text-align:center;">
+        <div style="font-size:176px;line-height:186px;font-weight:700;letter-spacing:-0.03em;color:#eef1f6;font-variant-numeric:tabular-nums;"><span id="summit-m">0</span>m</div>
+        <div id="summit-camp" style="font-size:48px;line-height:60px;font-weight:600;color:#a3e635;margin-top:6px;">Basecamp Valley → Apex Peak</div>
+      </div>
+      <div id="summit-hud" data-ui="captured" style="position:absolute;left:180px;bottom:58px;width:1560px;display:flex;justify-content:center;gap:16px;flex-wrap:wrap;background:rgba(12,14,18,0.82);border:2px solid rgba(255,255,255,0.14);border-radius:26px;padding:22px 26px;">
+        <span class="og-chip on" style="margin:0;">9 Altitude Camps</span>
+        <span class="og-chip cyan" style="margin:0;">8 Gear Items Lv 1–3</span>
+        <span class="og-chip" style="margin:0;">3 Weekly Bosses</span>
+        <span class="og-chip" style="margin:0;color:#FACC15;border-color:rgba(250,204,21,0.55);">Mythic League · STR 84 · END 79 · CON 88 · ★1 Ascension</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ BEAT 11: OFFICIAL BRAND RESOLVE (2208 - 2304f / 73.6 - 76.8s) ============ -->
+  <section id="s11" class="scene">
+    <div class="stage-glow"></div>
+    <div id="lockup" style="position:absolute;left:0;top:380px;width:1920px;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+      <div style="display:flex;align-items:center;gap:40px;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="220" height="109" viewBox="80 169 352 174">
+          <g fill="#a3e635">
+            <rect x="80" y="242" width="352" height="28"/>
+            <rect x="80" y="199" width="36" height="114"/>
+            <rect x="131" y="169" width="47" height="174"/>
+            <rect x="334" y="169" width="47" height="174"/>
+            <rect x="396" y="199" width="36" height="114"/>
+          </g>
+        </svg>
+        <div style="font-size:148px;line-height:160px;font-weight:700;letter-spacing:-0.04em;"><span style="color:#eef1f6;">open</span><span style="color:#a3e635;">Gym</span></div>
+      </div>
+      <div id="tagline" style="font-size:44px;line-height:54px;font-weight:500;color:#B4BDC9;margin-top:28px;">Your gym. Your data. Your summit.</div>
+    </div>
+  </section>
+
+  <svg id="cursor" viewBox="0 0 48 48">
+    <path d="M9 5 L9 39 L17 30 L24 43 L30 40 L23 27 L36 27 Z" fill="#FFFFFF" stroke="#0c0e12" stroke-width="3" stroke-linejoin="round"/>
+  </svg>
 
 </div>
 
 <script src="./runtime/vendor/gsap.min.js"></script>
 <script src="./runtime/motion.js"></script>
 <script>
-const M = Motion.film({ fps: 30, duration: 18, width: 1920, height: 1080, clock: 'smooth' });
-const ACCENT = '#22C55E';
+const M = Motion.film({ fps: 30, duration: 76.8, width: 1920, height: 1080, clock: 'smooth' });
 
-/* ============================================================================
-   BEAT 1 (0 - 96f): HOOK — "Your lifts actually climb 8,848m."
-   ============================================================================ */
-M.words('#hook-line', {
-  at: 2,
-  mech: 'rise',
-  dist: 70,
-  gaps: [4, 4, 5],
-  frames: 12,
-  ease: 'softLand',
-  smear: true,
-});
-M.enter('#hook-alt', {
-  at: 48,
-  frames: 14,
-  ease: 'crashIn',
-  from: { scale: 1.45, y: 36, blur: 8 },
-  smear: { axis: 'y', px: 22, frames: 3 },
-});
-M.enter('#hook-ridge', {
-  at: 0,
-  frames: 48,
-  ease: 'glide',
-  from: { y: 140, opacity: 0.4 },
-});
-M.camera('#cam1', [[0, { scale: 1 }], [96, { scale: 1.07 }]], { origin: '50% 50%', ease: 'gentleIn' });
+/* Official openGym Barbell SVG paths (viewBox 80 169 352 174) */
+const BARBELL_PATHS = [
+  'M80 242 H432 V270 H80 Z',
+  'M80 199 H116 V313 H80 Z',
+  'M131 169 H178 V343 H131 Z',
+  'M334 169 H381 V343 H334 Z',
+  'M396 199 H432 V313 H396 Z',
+];
 
-/* ============================================================================
-   BEAT 2 (96 - 240f): PROOF 1 — Bench Press 100 kg x 8 -> PR + XP + Altitude
-   ============================================================================ */
-M.cut(96, { hide: ['#s1'], show: ['#s2'] });
-M.enter('#pr-panel', {
-  at: 96,
-  frames: 12,
-  ease: 'snapSettle',
-  from: { y: 60, scale: 0.94 },
-  smear: { axis: 'y', px: 28, frames: 3 },
-});
-M.hide('#pr-banner', 96);
-
-// Cursor glides from bottom-right to check button (1446, 332)
-M.cursor('#cursor', {
-  keys: [
-    [104, 1740, 860, 2.2, -16],
-    [122, 1512, 336, 1.0, 0],
+const hero = M.hero3d('#gl', {
+  envMap: 'studio',
+  toneMapping: 'neutral',
+  key: { position: [-6, 6.5, 6], intensity: 2.4 },
+  rim: { position: [6, 3, -6], intensity: 4.5 },
+  ground: { y: -1.5, opacity: 0.35 },
+  camera: { fov: 30, position: [0, 0.2, 10.5], target: [0, 0, 0] },
+  objects: [
+    { id: 'barbell', kind: 'logo', svg: BARBELL_PATHS, center: true, size: 4.6, depth: 0.42, bevelThickness: 0.035, bevelSize: 0.025, material: 'brandPlastic', color: '#a3e635' },
   ],
-});
-M.press('#cursor', '#check-btn', { at: 126 });
-
-// On frame 129: Check button turns emerald, PR banner enters, counters roll
-M.kf('#check-btn', 'backgroundColor', [[128, '#232A35'], [129, '#22C55E']]);
-M.kf('#check-btn', 'borderColor', [[128, 'rgba(255,255,255,0.2)'], [129, '#22C55E']]);
-M.kf('#check-glyph', 'opacity', [[128, 0], [129, 1]]);
-M.enter('#pr-banner', {
-  at: 130,
-  frames: 12,
-  ease: 'snapSettle',
-  from: { y: 28, scale: 0.96 },
-});
-M.count('#xp-num', { at: 132, from: 0, to: 185, frames: 24 });
-M.count('#alt-num', { at: 132, from: 0, to: 120, frames: 24 });
-M.count('#coin-num', { at: 132, from: 0, to: 45, frames: 24 });
-
-// Subtle camera push into PR celebration
-M.camera('#cam2', [[96, { scale: 1 }], [240, { scale: 1.08 }]], { origin: '960px 540px', ease: 'softInOut' });
-
-/* ============================================================================
-   BEAT 3 (240 - 360f): PROOF 2 — Indian Meal + Protein Coach + Step Burn
-   ============================================================================ */
-M.cut(240, { hide: ['#s2', '#cursor'], show: ['#s3'] });
-M.enter('#meal-panel', {
-  at: 240,
-  frames: 12,
-  ease: 'snapSettle',
-  from: { x: 80, scale: 0.96 },
-  smear: { axis: 'x', px: 32, frames: 3 },
-});
-M.hide('#meal-logged', 240);
-
-// Type "daal bhat" inside the app's search input
-M.type('#meal-query', {
-  at: 250,
-  style: 'fast',
-  seed: 7,
-  caret: '#meal-caret',
-  caretGap: 6,
-  caretOff: 282,
-  accentNewest: { color: '#38BDF8', frames: 2 },
+  state: (t, objs, { key, pulse }) => {
+    if (t > M.f(192)) return { objects: { barbell: { visible: false } } };
+    return {
+      camera: {
+        position: key(t, [[0, [1.4, 0.6, 12.2]], [M.f(96), [0, 0.2, 9.6], 'snapSettle'], [M.f(192), [-0.5, 0.1, 8.8], 'gentleIn']]),
+        target: [0, 0, 0],
+        fov: 30,
+      },
+      objects: {
+        barbell: {
+          visible: true,
+          rotation: key(t, [[0, [0.45, -1.2, 0.12]], [M.f(96), [0.14, 0.15, 0], 'snapSettle'], [M.f(192), [0.06, 0.42, -0.05], 'glide']]),
+          scale: key(t, [[0, 1.35], [M.f(32), 1.0, 'snapSettle'], [M.f(96), 1.12, 'crashIn']]),
+        },
+      },
+      keyIntensity: 2.4 + 2.0 * pulse(t, M.f(96), 0.12),
+    };
+  },
 });
 
-// Logged Dal Bhat card snaps in + protein bar fills 58% -> 98%
-M.enter('#meal-logged', {
-  at: 284,
-  frames: 12,
-  ease: 'snapSettle',
-  from: { y: 28, scale: 0.96 },
-});
-M.count('#prot-num', { at: 286, from: 98, to: 118, frames: 20 });
-M.kf('#prot-fill', 'width', [[286, '58%'], [316, '98%', 'softLand']]);
-M.camera('#cam3', [[240, { scale: 1 }], [360, { scale: 1.06 }]], { origin: '50% 50%', ease: 'gentleIn' });
+/* BEAT 1 (0 - 192f): HOOK */
+M.words('#hook-p1', { at: 4, mech: 'rise', dist: 60, gaps: [5, 5, 5, 6], frames: 12, ease: 'softLand', smear: true });
+M.hide('#hook-p2', 0); M.hide('#hook-alt', 0);
+M.enter('#hook-p2', { at: 96, frames: 12, ease: 'snapSettle', from: { y: 40, opacity: 0 } });
+M.enter('#hook-alt', { at: 108, frames: 14, ease: 'crashIn', from: { scale: 1.45, y: 36, blur: 8 }, smear: { axis: 'y', px: 22, frames: 3 } });
+M.camera('#cam1', [[0, { scale: 1 }], [192, { scale: 1.06 }]], { origin: '50% 50%', ease: 'gentleIn' });
 
-/* ============================================================================
-   BEAT 4 (360 - 468f): HERO CLIMAX — Live Seek-Safe Summit Panorama
-   ============================================================================ */
-M.cut(360, { hide: ['#s3'], show: ['#s4'] });
+/* BEAT 2 (192 - 384f): SELF-HOSTED & LOCAL-FIRST */
+M.cut(192, { hide: ['#s1', '#cursor'], show: ['#s2'] });
+M.enter('#host-panel', { at: 192, frames: 12, ease: 'snapSettle', from: { y: 60, scale: 0.94 }, smear: { axis: 'y', px: 26, frames: 3 } });
+M.hide('#host-status', 192);
+M.type('#docker-cmd', { at: 204, style: 'fast', seed: 4, caret: '#docker-caret', caretGap: 6, caretOff: 274, accentNewest: { color: '#38BDF8', frames: 2 } });
+M.enter('#host-status', { at: 276, frames: 12, ease: 'snapSettle', from: { y: 26, scale: 0.96 } });
+M.cascade(['#hc1', '#hc2', '#hc3', '#hc4'], { at: 300, gaps: [6, 6, 6], fn: (el, f) => M.enter(el, { at: f, frames: 10, ease: 'softLand', from: { y: 20, opacity: 0 } }) });
+M.camera('#cam2', [[192, { scale: 1 }], [384, { scale: 1.05 }]], { origin: '50% 50%', ease: 'gentleIn' });
+
+/* BEAT 3 (384 - 576f): 5,600+ EXERCISES & BODY MAP */
+M.cut(384, { hide: ['#s2'], show: ['#s3'] });
+M.enter('#lib-panel', { at: 384, frames: 12, ease: 'snapSettle', from: { x: 80, scale: 0.95 }, smear: { axis: 'x', px: 28, frames: 3 } });
+M.type('#lib-query', { at: 396, style: 'fast', seed: 9, caret: '#lib-caret', caretGap: 6, caretOff: 468, accentNewest: { color: '#a3e635', frames: 2 } });
+M.cursor('#cursor', { keys: [[448, 1740, 880, 2.2, -14], [474, 610, 690, 1.0, 0]] });
+M.press('#cursor', '#mode-rot', { at: 480 });
+M.camera('#cam3', [[384, { scale: 1 }], [576, { scale: 1.05 }]], { origin: '50% 50%', ease: 'softInOut' });
+
+/* BEAT 4 (576 - 768f): GUIDED WORKOUT, PLATE MATH & PRs */
+M.cut(576, { hide: ['#s3'], show: ['#s4'] });
+M.enter('#pr-panel', { at: 576, frames: 12, ease: 'snapSettle', from: { y: 60, scale: 0.94 }, smear: { axis: 'y', px: 28, frames: 3 } });
+M.hide('#pr-banner', 576);
+M.cursor('#cursor', { keys: [[592, 1740, 860, 2.2, -16], [626, 1554, 260, 1.0, 0]] });
+M.press('#cursor', '#check-btn', { at: 632 });
+M.kf('#check-btn', 'backgroundColor', [[634, '#232A35'], [635, '#22C55E']]);
+M.kf('#check-btn', 'borderColor', [[634, 'rgba(255,255,255,0.22)'], [635, '#22C55E']]);
+M.kf('#check-glyph', 'opacity', [[634, 0], [635, 1]]);
+M.enter('#pr-banner', { at: 638, frames: 12, ease: 'snapSettle', from: { y: 28, scale: 0.96 } });
+M.count('#xp-num', { at: 642, from: 0, to: 185, frames: 28 });
+M.count('#alt-num', { at: 642, from: 0, to: 120, frames: 28 });
+M.count('#coin-num', { at: 642, from: 0, to: 45, frames: 28 });
+M.camera('#cam4', [[576, { scale: 1 }], [768, { scale: 1.06 }]], { origin: '50% 50%', ease: 'gentleIn' });
+
+/* BEAT 5 (768 - 960f): AUTO-PROGRESSION, 1RM & HEATMAP */
+M.cut(768, { hide: ['#s4', '#cursor'], show: ['#s5'] });
+M.enter('#stats-panel', { at: 768, frames: 12, ease: 'snapSettle', from: { y: 50, scale: 0.95 }, smear: { axis: 'y', px: 26, frames: 3 } });
+M.count('#orm-num', { at: 780, from: 92, to: 127, frames: 42 });
+M.count('#bal-num', { at: 780, from: 84, to: 94, frames: 36 });
+M.kf('#orm-curve', 'strokeDashoffset', [[784, 1400], [872, 0, 'softLand']]);
+const hmGrid = document.getElementById('hm-grid');
+const hmColors = ['#1D222B', '#14532D', '#16A34A', '#a3e635'];
+for (let i = 0; i < 48; i++) {
+  const c = document.createElement('div');
+  c.className = 'hm-cell';
+  const lvl = (i * 7 + 3) % 5 === 0 ? 0 : ((i * 3 + 1) % 3) + 1;
+  c.style.background = hmColors[lvl];
+  c.style.opacity = '0.2';
+  hmGrid.appendChild(c);
+  M.kf(c, 'opacity', [[790 + i * 2, 0.2], [794 + i * 2, 1]]);
+}
+M.camera('#cam5', [[768, { scale: 1 }], [960, { scale: 1.05 }]], { origin: '50% 50%', ease: 'softInOut' });
+
+/* BEAT 6 (960 - 1152f): 150+ INDIAN MEALS & THALI COMBOS */
+M.cut(960, { hide: ['#s5'], show: ['#s6'] });
+M.enter('#meal-panel', { at: 960, frames: 12, ease: 'snapSettle', from: { x: 80, scale: 0.96 }, smear: { axis: 'x', px: 30, frames: 3 } });
+M.hide('#meal-logged', 960);
+M.type('#meal-query', { at: 974, style: 'fast', seed: 7, caret: '#meal-caret', caretGap: 6, caretOff: 1022, accentNewest: { color: '#38BDF8', frames: 2 } });
+M.enter('#meal-logged', { at: 1024, frames: 12, ease: 'snapSettle', from: { y: 28, scale: 0.96 } });
+M.camera('#cam6', [[960, { scale: 1 }], [1152, { scale: 1.05 }]], { origin: '50% 50%', ease: 'gentleIn' });
+
+/* BEAT 7 (1152 - 1344f): BARCODE SCANNER & OFFLINE LABEL MEMORY */
+M.cut(1152, { hide: ['#s6'], show: ['#s7'] });
+M.enter('#barcode-panel', { at: 1152, frames: 12, ease: 'snapSettle', from: { y: 50, scale: 0.95 }, smear: { axis: 'y', px: 28, frames: 3 } });
+M.kf('#scan-laser', 'top', [[1164, '0px'], [1206, '130px', 'softInOut'], [1212, '0px']]);
+M.kf('#scan-laser', 'opacity', [[1210, 1], [1214, 0]]);
+M.enter('#label-box', { at: 1222, frames: 12, ease: 'softLand', from: { y: 26, opacity: 0 } });
+M.camera('#cam7', [[1152, { scale: 1 }], [1344, { scale: 1.05 }]], { origin: '50% 50%', ease: 'softInOut' });
+
+/* BEAT 8 (1344 - 1536f): STEP BURN, NET BALANCE & PROTEIN COACH */
+M.cut(1344, { hide: ['#s7'], show: ['#s8'] });
+M.enter('#coach-panel', { at: 1344, frames: 12, ease: 'snapSettle', from: { x: -70, scale: 0.95 }, smear: { axis: 'x', px: 28, frames: 3 } });
+M.count('#step-num', { at: 1356, from: 8200, to: 11420, frames: 42, format: 'comma' });
+M.count('#burn-num', { at: 1356, from: 520, to: 742, frames: 42 });
+M.cursor('#cursor', { keys: [[1380, 1740, 880, 2.2, -14], [1412, 430, 560, 1.0, 0]] });
+M.press('#cursor', '#swap-paneer', { at: 1418 });
+M.count('#prot-num', { at: 1420, from: 98, to: 118, frames: 28 });
+M.kf('#prot-fill', 'width', [[1420, '58%'], [1464, '98%', 'softLand']]);
+M.camera('#cam8', [[1344, { scale: 1 }], [1536, { scale: 1.05 }]], { origin: '50% 50%', ease: 'gentleIn' });
+
+/* BEAT 9 (1536 - 1728f): READINESS, WATCH, HEALTH CONNECT & AI COACH */
+M.cut(1536, { hide: ['#s8', '#cursor'], show: ['#s9'] });
+M.enter('#form-panel', { at: 1536, frames: 12, ease: 'snapSettle', from: { y: 50, scale: 0.95 }, smear: { axis: 'y', px: 26, frames: 3 } });
+M.count('#ready-num', { at: 1548, from: 76, to: 92, frames: 32 });
+M.camera('#cam9', [[1536, { scale: 1 }], [1728, { scale: 1.05 }]], { origin: '50% 50%', ease: 'softInOut' });
+
+/* BEAT 10 (1728 - 2208f): HERO CLIMAX - SUMMIT EXPEDITION */
+M.cut(1728, { hide: ['#s9'], show: ['#s10'] });
 
 const canvas = document.getElementById('summit-canvas');
 const ctx = canvas.getContext('2d');
@@ -338,8 +615,12 @@ const CAMP_COORDS = [
   [0.06, 0.88], [0.16, 0.78], [0.27, 0.69], [0.38, 0.59],
   [0.49, 0.50], [0.60, 0.41], [0.71, 0.33], [0.81, 0.25], [0.90, 0.19],
 ];
-// Deterministic stars
-const STARS = Array.from({ length: 48 }, (_, i) => ({
+const CAMP_NAMES = [
+  'Basecamp Valley · 0m', 'Pine Ridge · 1,100m', 'Alpine Hut · 2,200m', 'Glacier Camp · 3,500m',
+  'Khumbu Icefall · 4,600m', 'Storm Ridge · 5,700m', 'Death Zone Ledge · 7,100m', 'High Summit Camp · 8,000m',
+  'Apex Peak · Mythic League · ★1 Ascension',
+];
+const STARS = Array.from({ length: 56 }, (_, i) => ({
   x: ((i * 197 + 41) % 1000) / 1000,
   y: ((i * 313 + 73) % 440) / 1000,
   r: (i % 3) * 0.9 + 1.1,
@@ -350,15 +631,13 @@ function drawSummitAtProgress(prog, timeSec) {
   const w = 1920, h = 1080;
   ctx.clearRect(0, 0, w, h);
 
-  // Night sky gradient
   const sky = ctx.createLinearGradient(0, 0, 0, h);
   sky.addColorStop(0, '#050814');
-  sky.addColorStop(0.58, '#0D1B2A');
-  sky.addColorStop(1, '#1B2A3F');
+  sky.addColorStop(0.58, '#0c0e12');
+  sky.addColorStop(1, '#182436');
   ctx.fillStyle = sky;
   ctx.fillRect(0, 0, w, h);
 
-  // Twinkling stars
   for (const s of STARS) {
     const a = 0.35 + 0.65 * Math.abs(Math.sin(timeSec * 2.2 + s.p));
     ctx.fillStyle = `rgba(248, 250, 252, ${a.toFixed(2)})`;
@@ -367,11 +646,10 @@ function drawSummitAtProgress(prog, timeSec) {
     ctx.fill();
   }
 
-  // Shimmering Aurora Borealis ribbons (organic sine top + bottom, soft vertical fade)
-  const aur = ctx.createLinearGradient(0, 120, 0, 380);
-  aur.addColorStop(0, 'rgba(34, 197, 94, 0)');
-  aur.addColorStop(0.35, 'rgba(56, 189, 248, 0.34)');
-  aur.addColorStop(0.68, 'rgba(168, 85, 247, 0.24)');
+  const aur = ctx.createLinearGradient(0, 120, 0, 390);
+  aur.addColorStop(0, 'rgba(163, 230, 53, 0)');
+  aur.addColorStop(0.35, 'rgba(163, 230, 53, 0.28)');
+  aur.addColorStop(0.65, 'rgba(56, 189, 248, 0.30)');
   aur.addColorStop(1, 'rgba(34, 197, 94, 0)');
   ctx.fillStyle = aur;
   ctx.beginPath();
@@ -382,12 +660,11 @@ function drawSummitAtProgress(prog, timeSec) {
   }
   for (let x = w; x >= 0; x -= 60) {
     const wave2 = Math.sin(x * 0.0045 + timeSec * 1.1 + 1.2) * 28 + Math.cos(x * 0.009 - timeSec) * 14;
-    ctx.lineTo(x, 345 + wave2);
+    ctx.lineTo(x, 355 + wave2);
   }
   ctx.closePath();
   ctx.fill();
 
-  // Back ridge
   ctx.fillStyle = '#0F172A';
   ctx.beginPath();
   ctx.moveTo(0, h); ctx.lineTo(0, h * 0.72);
@@ -395,11 +672,10 @@ function drawSummitAtProgress(prog, timeSec) {
   ctx.lineTo(w * 0.88, h * 0.28); ctx.lineTo(w, h * 0.38);
   ctx.lineTo(w, h); ctx.closePath(); ctx.fill();
 
-  // Main Summit Mountain face
   const mtn = ctx.createLinearGradient(0, h * 0.16, 0, h);
   mtn.addColorStop(0, '#334155');
   mtn.addColorStop(0.5, '#1E293B');
-  mtn.addColorStop(1, '#0B0D10');
+  mtn.addColorStop(1, '#0c0e12');
   ctx.fillStyle = mtn;
   ctx.beginPath();
   ctx.moveTo(0, h);
@@ -407,8 +683,7 @@ function drawSummitAtProgress(prog, timeSec) {
   ctx.lineTo(w, h * 0.30); ctx.lineTo(w, h);
   ctx.closePath(); ctx.fill();
 
-  // Snow cap on Apex Peak
-  ctx.fillStyle = '#F1F5F9';
+  ctx.fillStyle = '#eef1f6';
   ctx.beginPath();
   ctx.moveTo(w * 0.90, h * 0.19);
   ctx.lineTo(w * 0.81, h * 0.29);
@@ -417,7 +692,6 @@ function drawSummitAtProgress(prog, timeSec) {
   ctx.lineTo(w * 0.96, h * 0.26);
   ctx.closePath(); ctx.fill();
 
-  // Trail line
   ctx.strokeStyle = 'rgba(255,255,255,0.22)';
   ctx.lineWidth = 4;
   ctx.setLineDash([12, 10]);
@@ -429,14 +703,13 @@ function drawSummitAtProgress(prog, timeSec) {
   ctx.stroke();
   ctx.setLineDash([]);
 
-  // Illuminated trail up to current climber progress
   const exactIdx = prog * (CAMP_COORDS.length - 1);
   const baseIdx = Math.min(CAMP_COORDS.length - 2, Math.floor(exactIdx));
   const frac = exactIdx - baseIdx;
   const clX = (CAMP_COORDS[baseIdx][0] + (CAMP_COORDS[baseIdx + 1][0] - CAMP_COORDS[baseIdx][0]) * frac) * w;
   const clY = (CAMP_COORDS[baseIdx][1] + (CAMP_COORDS[baseIdx + 1][1] - CAMP_COORDS[baseIdx][1]) * frac) * h;
 
-  ctx.strokeStyle = '#38BDF8';
+  ctx.strokeStyle = '#a3e635';
   ctx.lineWidth = 6;
   ctx.beginPath();
   CAMP_COORDS.forEach(([cx, cy], idx) => {
@@ -446,19 +719,17 @@ function drawSummitAtProgress(prog, timeSec) {
   ctx.lineTo(clX, clY);
   ctx.stroke();
 
-  // Campfires & checkpoints
   CAMP_COORDS.forEach(([cx, cy], idx) => {
     const reached = idx <= exactIdx;
     if (reached) {
       const glow = 16 + Math.sin(timeSec * 7 + idx) * 4;
-      ctx.fillStyle = 'rgba(251, 146, 60, 0.32)';
+      ctx.fillStyle = 'rgba(251, 146, 60, 0.35)';
       ctx.beginPath(); ctx.arc(cx * w, cy * h, glow, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.fillStyle = reached ? '#22C55E' : '#475569';
+    ctx.fillStyle = reached ? '#a3e635' : '#475569';
     ctx.beginPath(); ctx.arc(cx * w, cy * h, 8, 0, Math.PI * 2); ctx.fill();
   });
 
-  // Climber + fluttering Mythic flag
   const bounce = Math.abs(Math.sin(timeSec * 5)) * 6;
   ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 4;
   ctx.beginPath(); ctx.moveTo(clX, clY - 4); ctx.lineTo(clX, clY - 52); ctx.stroke();
@@ -471,34 +742,32 @@ function drawSummitAtProgress(prog, timeSec) {
 
   ctx.fillStyle = '#FFFFFF';
   ctx.beginPath(); ctx.arc(clX, clY - 4 - bounce, 11, 0, Math.PI * 2); ctx.fill();
+
+  const campEl = document.getElementById('summit-camp');
+  const campIdx = Math.min(CAMP_NAMES.length - 1, Math.floor(exactIdx + 0.15));
+  if (campEl) campEl.textContent = CAMP_NAMES[campIdx];
 }
 
-const summitState = { p: 0.38, t: 0 };
-M.tl.fromTo(summitState, { p: 0.38, t: 0 }, {
+const summitState = { p: 0.02, t: 0 };
+M.tl.fromTo(summitState, { p: 0.02, t: 0 }, {
   p: 1.0,
-  t: 3.6,
-  duration: M.f(468 - 360),
+  t: 16.0,
+  duration: M.f(2208 - 1728),
   ease: 'power2.out',
   immediateRender: false,
   onUpdate: () => drawSummitAtProgress(summitState.p, summitState.t),
-}, M.f(360));
-drawSummitAtProgress(0.38, 0);
+}, M.f(1728));
+drawSummitAtProgress(0.02, 0);
 
-M.count('#summit-m', { at: 360, from: 3500, to: 8848, frames: 78 });
-M.enter('#summit-camp', { at: 410, frames: 12, ease: 'softLand', from: { y: 24, opacity: 0 } });
-M.camera('#cam4', [[360, { scale: 1.02 }], [468, { scale: 1.12 }]], { origin: '1240px 420px', ease: 'softInOut' });
+M.count('#summit-m', { at: 1728, from: 0, to: 8848, frames: 320, format: 'comma' });
+M.enter('#summit-hud', { at: 1800, frames: 16, ease: 'snapSettle', from: { y: 40, opacity: 0 } });
+M.camera('#cam10', [[1728, { scale: 1.01 }], [2208, { scale: 1.09 }]], { origin: '1240px 420px', ease: 'softInOut' });
 
-/* ============================================================================
-   BEAT 5 (468 - 540f): CTA / BRAND STAMP (<= 25% of film, 0.87s resolved hold)
-   ============================================================================ */
-M.cut(468, { hide: ['#s4'], show: ['#s5'] });
-M.enter('#lockup', {
-  at: 468,
-  frames: 18,
-  ease: 'snapSettle',
-  from: { scale: 3.2, blur: 10 },
-});
-M.drift('#lockup', { prop: 'scale', from: 1.0, to: 0.96, start: 486, end: 514 });
+/* BEAT 11 (2208 - 2304f): OFFICIAL BRAND RESOLVE (1.00s end hold) */
+M.cut(2208, { hide: ['#s10'], show: ['#s11'] });
+M.enter('#lockup', { at: 2208, frames: 20, ease: 'snapSettle', from: { scale: 3.1, blur: 10 } });
+M.enter('#tagline', { at: 2232, frames: 14, ease: 'softLand', from: { y: 20, opacity: 0 } });
+M.drift('#lockup', { prop: 'scale', from: 1.0, to: 0.96, start: 2228, end: 2274 });
 
 window.__ready = Motion.loaded().then(() => {
   if (/selftest/.test(location.search)) Motion.selfTest(M, { samples: 24 });
