@@ -1,0 +1,212 @@
+[
+ {
+  "t": 0,
+  "frame": 0,
+  "type": "enter",
+  "label": "#hook-ridge"
+ },
+ {
+  "t": 0.0667,
+  "frame": 2,
+  "type": "enter",
+  "label": "Your"
+ },
+ {
+  "t": 0.0667,
+  "frame": 2,
+  "type": "word",
+  "label": "Your"
+ },
+ {
+  "t": 0.2,
+  "frame": 6,
+  "type": "enter",
+  "label": "lifts"
+ },
+ {
+  "t": 0.2,
+  "frame": 6,
+  "type": "word",
+  "label": "lifts"
+ },
+ {
+  "t": 0.3333,
+  "frame": 10,
+  "type": "enter",
+  "label": "actually"
+ },
+ {
+  "t": 0.3333,
+  "frame": 10,
+  "type": "word",
+  "label": "actually"
+ },
+ {
+  "t": 0.5,
+  "frame": 15,
+  "type": "enter",
+  "label": "climb"
+ },
+ {
+  "t": 0.5,
+  "frame": 15,
+  "type": "word",
+  "label": "climb"
+ },
+ {
+  "t": 1.6,
+  "frame": 48,
+  "type": "enter",
+  "label": "#hook-alt"
+ },
+ {
+  "t": 3.2,
+  "frame": 96,
+  "type": "cut",
+  "label": "hide #s1 show #s2"
+ },
+ {
+  "t": 3.2,
+  "frame": 96,
+  "type": "enter",
+  "label": "#pr-panel"
+ },
+ {
+  "t": 3.2,
+  "frame": 96,
+  "type": "hide",
+  "label": "#pr-banner"
+ },
+ {
+  "t": 4.2,
+  "frame": 126,
+  "type": "press",
+  "label": "#check-btn"
+ },
+ {
+  "t": 4.3333,
+  "frame": 130,
+  "type": "enter",
+  "label": "#pr-banner"
+ },
+ {
+  "t": 4.4,
+  "frame": 132,
+  "type": "count",
+  "label": "start 0"
+ },
+ {
+  "t": 4.4,
+  "frame": 132,
+  "type": "count",
+  "label": "start 0"
+ },
+ {
+  "t": 4.4,
+  "frame": 132,
+  "type": "count",
+  "label": "start 0"
+ },
+ {
+  "t": 5.2,
+  "frame": 156,
+  "type": "count",
+  "label": "land 185"
+ },
+ {
+  "t": 5.2,
+  "frame": 156,
+  "type": "count",
+  "label": "land 120"
+ },
+ {
+  "t": 5.2,
+  "frame": 156,
+  "type": "count",
+  "label": "land 45"
+ },
+ {
+  "t": 8,
+  "frame": 240,
+  "type": "cut",
+  "label": "hide #s2,#cursor show #s3"
+ },
+ {
+  "t": 8,
+  "frame": 240,
+  "type": "enter",
+  "label": "#meal-panel"
+ },
+ {
+  "t": 8,
+  "frame": 240,
+  "type": "hide",
+  "label": "#meal-logged"
+ },
+ {
+  "t": 8.3333,
+  "frame": 250,
+  "type": "type",
+  "label": "start"
+ },
+ {
+  "t": 8.5333,
+  "frame": 256,
+  "type": "type",
+  "label": "end"
+ },
+ {
+  "t": 9.4667,
+  "frame": 284,
+  "type": "enter",
+  "label": "#meal-logged"
+ },
+ {
+  "t": 9.5333,
+  "frame": 286,
+  "type": "count",
+  "label": "start 98"
+ },
+ {
+  "t": 10.2,
+  "frame": 306,
+  "type": "count",
+  "label": "land 118"
+ },
+ {
+  "t": 12,
+  "frame": 360,
+  "type": "cut",
+  "label": "hide #s3 show #s4"
+ },
+ {
+  "t": 12,
+  "frame": 360,
+  "type": "count",
+  "label": "start 3500"
+ },
+ {
+  "t": 13.6667,
+  "frame": 410,
+  "type": "enter",
+  "label": "#summit-camp"
+ },
+ {
+  "t": 14.6,
+  "frame": 438,
+  "type": "count",
+  "label": "land 8848"
+ },
+ {
+  "t": 15.6,
+  "frame": 468,
+  "type": "cut",
+  "label": "hide #s4 show #s5"
+ },
+ {
+  "t": 15.6,
+  "frame": 468,
+  "type": "enter",
+  "label": "#lockup"
+ }
+]
