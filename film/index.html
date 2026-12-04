@@ -161,9 +161,9 @@ html, body { margin: 0; width: 1920px; height: 1080px; overflow: hidden; backgro
       <div class="stage-glow"></div>
       <div class="stage-grid"></div>
       <canvas id="gl" width="1920" height="1080" style="position:absolute;inset:0;width:1920px;height:1080px;"></canvas>
-      <div id="hook-p1" style="position:absolute;left:0;top:150px;width:1920px;text-align:center;font-size:108px;line-height:126px;font-weight:600;white-space:pre">Four apps. Cloud lock-in.</div>
-      <div id="hook-p2" style="position:absolute;left:0;top:690px;width:1920px;text-align:center;font-size:102px;line-height:118px;font-weight:600;color:#eef1f6;white-space:pre">Or one engine.</div>
-      <div id="hook-alt" style="position:absolute;left:0;top:815px;width:1920px;text-align:center;font-size:172px;line-height:186px;font-weight:700;letter-spacing:-0.03em;color:#a3e635;white-space:pre">8,848m.</div>
+      <div id="hook-p1" style="position:absolute;left:0;top:88px;width:1920px;text-align:center;font-size:100px;line-height:118px;font-weight:600;white-space:pre">Four apps. Cloud lock-in.</div>
+      <div id="hook-p2" style="position:absolute;left:0;top:675px;width:1920px;text-align:center;font-size:96px;line-height:112px;font-weight:600;color:#eef1f6;white-space:pre">Or one engine.</div>
+      <div id="hook-alt" style="position:absolute;left:0;top:795px;width:1920px;text-align:center;font-size:168px;line-height:182px;font-weight:700;letter-spacing:-0.03em;color:#a3e635;white-space:pre">8,848m.</div>
     </div>
   </section>
 
@@ -491,16 +491,16 @@ const hero = M.hero3d('#gl', {
   key: { position: [-6, 6.5, 6], intensity: 2.4 },
   rim: { position: [6, 3, -6], intensity: 4.5 },
   ground: { y: -1.5, opacity: 0.35 },
-  camera: { fov: 30, position: [0, 0.2, 10.5], target: [0, 0, 0] },
+  camera: { fov: 30, position: [0, 0.2, 11.2], target: [0, 0.15, 0] },
   objects: [
-    { id: 'barbell', kind: 'logo', svg: BARBELL_PATHS, center: true, size: 4.6, depth: 0.42, bevelThickness: 0.035, bevelSize: 0.025, material: 'brandPlastic', color: '#a3e635' },
+    { id: 'barbell', kind: 'logo', svg: BARBELL_PATHS, center: true, size: 3.7, depth: 0.36, bevelThickness: 0.035, bevelSize: 0.025, material: 'brandPlastic', color: '#a3e635' },
   ],
   state: (t, objs, { key, pulse }) => {
     if (t > M.f(192)) return { objects: { barbell: { visible: false } } };
     return {
       camera: {
-        position: key(t, [[0, [1.4, 0.6, 12.2]], [M.f(96), [0, 0.2, 9.6], 'snapSettle'], [M.f(192), [-0.5, 0.1, 8.8], 'gentleIn']]),
-        target: [0, 0, 0],
+        position: key(t, [[0, [1.4, 0.6, 12.6]], [M.f(96), [0, 0.2, 10.4], 'snapSettle'], [M.f(192), [-0.5, 0.1, 9.6], 'gentleIn']]),
+        target: [0, 0.15, 0],
         fov: 30,
       },
       objects: {
@@ -516,8 +516,10 @@ const hero = M.hero3d('#gl', {
 });
 
 /* BEAT 1 (0 - 192f): HOOK */
+M.hide('#cursor', 0);
 M.words('#hook-p1', { at: 4, mech: 'rise', dist: 60, gaps: [5, 5, 5, 6], frames: 12, ease: 'softLand', smear: true });
 M.hide('#hook-p2', 0); M.hide('#hook-alt', 0);
+M.hide('#hook-p1', 96);
 M.enter('#hook-p2', { at: 96, frames: 12, ease: 'snapSettle', from: { y: 40, opacity: 0 } });
 M.enter('#hook-alt', { at: 108, frames: 14, ease: 'crashIn', from: { scale: 1.45, y: 36, blur: 8 }, smear: { axis: 'y', px: 22, frames: 3 } });
 M.camera('#cam1', [[0, { scale: 1 }], [192, { scale: 1.06 }]], { origin: '50% 50%', ease: 'gentleIn' });
@@ -532,7 +534,7 @@ M.cascade(['#hc1', '#hc2', '#hc3', '#hc4'], { at: 300, gaps: [6, 6, 6], fn: (el,
 M.camera('#cam2', [[192, { scale: 1 }], [384, { scale: 1.05 }]], { origin: '50% 50%', ease: 'gentleIn' });
 
 /* BEAT 3 (384 - 576f): 5,600+ EXERCISES & BODY MAP */
-M.cut(384, { hide: ['#s2'], show: ['#s3'] });
+M.cut(384, { hide: ['#s2'], show: ['#s3', '#cursor'] });
 M.enter('#lib-panel', { at: 384, frames: 12, ease: 'snapSettle', from: { x: 80, scale: 0.95 }, smear: { axis: 'x', px: 28, frames: 3 } });
 M.type('#lib-query', { at: 396, style: 'fast', seed: 9, caret: '#lib-caret', caretGap: 6, caretOff: 468, accentNewest: { color: '#a3e635', frames: 2 } });
 M.cursor('#cursor', { keys: [[448, 1740, 880, 2.2, -14], [474, 610, 690, 1.0, 0]] });
@@ -590,7 +592,7 @@ M.enter('#label-box', { at: 1222, frames: 12, ease: 'softLand', from: { y: 26, o
 M.camera('#cam7', [[1152, { scale: 1 }], [1344, { scale: 1.05 }]], { origin: '50% 50%', ease: 'softInOut' });
 
 /* BEAT 8 (1344 - 1536f): STEP BURN, NET BALANCE & PROTEIN COACH */
-M.cut(1344, { hide: ['#s7'], show: ['#s8'] });
+M.cut(1344, { hide: ['#s7'], show: ['#s8', '#cursor'] });
 M.enter('#coach-panel', { at: 1344, frames: 12, ease: 'snapSettle', from: { x: -70, scale: 0.95 }, smear: { axis: 'x', px: 28, frames: 3 } });
 M.count('#step-num', { at: 1356, from: 8200, to: 11420, frames: 42, format: 'comma' });
 M.count('#burn-num', { at: 1356, from: 520, to: 742, frames: 42 });
@@ -616,9 +618,9 @@ const CAMP_COORDS = [
   [0.49, 0.50], [0.60, 0.41], [0.71, 0.33], [0.81, 0.25], [0.90, 0.19],
 ];
 const CAMP_NAMES = [
-  'Basecamp Valley · 0m', 'Pine Ridge · 1,100m', 'Alpine Hut · 2,200m', 'Glacier Camp · 3,500m',
-  'Khumbu Icefall · 4,600m', 'Storm Ridge · 5,700m', 'Death Zone Ledge · 7,100m', 'High Summit Camp · 8,000m',
-  'Apex Peak · Mythic League · ★1 Ascension',
+  'Basecamp Valley', 'Pine Ridge', 'Alpine Hut', 'Glacier Camp',
+  'Khumbu Icefall', 'Storm Ridge', 'Death Zone Ledge', 'High Summit Camp',
+  'Apex Peak — Mythic League ★1 Ascension',
 ];
 const STARS = Array.from({ length: 56 }, (_, i) => ({
   x: ((i * 197 + 41) % 1000) / 1000,
@@ -766,8 +768,8 @@ M.camera('#cam10', [[1728, { scale: 1.01 }], [2208, { scale: 1.09 }]], { origin:
 /* BEAT 11 (2208 - 2304f): OFFICIAL BRAND RESOLVE (1.00s end hold) */
 M.cut(2208, { hide: ['#s10'], show: ['#s11'] });
 M.enter('#lockup', { at: 2208, frames: 20, ease: 'snapSettle', from: { scale: 3.1, blur: 10 } });
-M.enter('#tagline', { at: 2232, frames: 14, ease: 'softLand', from: { y: 20, opacity: 0 } });
-M.drift('#lockup', { prop: 'scale', from: 1.0, to: 0.96, start: 2228, end: 2274 });
+M.enter('#tagline', { at: 2228, frames: 14, ease: 'softLand', from: { y: 20, opacity: 0 } });
+M.camera('#s11', [[2208, { scale: 1.08 }], [2274, { scale: 0.92 }]], { origin: '50% 50%', ease: 'glide' });
 
 window.__ready = Motion.loaded().then(() => {
   if (/selftest/.test(location.search)) Motion.selfTest(M, { samples: 24 });
